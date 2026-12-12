@@ -51,6 +51,12 @@ spring.ai:
         model: ${AI_MODEL}
         temperature: ${AI_TEMPERATURE}
         max-tokens: ${AI_MAX_TOKENS:500}
+  google:
+    genai:
+      api-key: ${GEMINI_API_KEY}
+      chat:
+        options:
+          model: ${GEMINI_MODEL:gemini-3.5-flash}
 
 inventario:
   chat:

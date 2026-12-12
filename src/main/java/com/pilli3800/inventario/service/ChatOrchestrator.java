@@ -22,6 +22,8 @@ import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -47,6 +49,10 @@ public class ChatOrchestrator {
     private final DomainGuardService domainGuardService;
     private final ChatPromptService chatPromptService;
     private final ConcurrentHashMap<String, RateWindow> rateWindows = new ConcurrentHashMap<>();
+
+    @Autowired(required = false)
+    @Qualifier("geminiChatClient")
+    private ChatClient geminiChatClient;
 
     @Value("${inventario.chat.max-requests-per-minute:20}")
     private int maxRequestsPerMinute = 20;
@@ -100,15 +106,17 @@ public class ChatOrchestrator {
 
             messages.add(new UserMessage(message));
 
-            String response = chatClient.prompt()
-                    .system(chatPromptService.construirPromptSistema(
-                            solicitaAyudaPantalla(message) ? contextoPantalla : null,
-                            roles
-                    ))
+            String systemPrompt = chatPromptService.construirPromptSistema(
+                    solicitaAyudaPantalla(message) ? contextoPantalla : null,
+                    roles
+            );
+            Object[] tools = toolsFor(guardDecision.intent());
+            String response = ejecutarConFallback(cliente -> cliente.prompt()
+                    .system(systemPrompt)
                     .messages(messages)
-                    .toolCallbacks(ToolCallbacks.from(toolsFor(guardDecision.intent())))
+                    .toolCallbacks(ToolCallbacks.from(tools))
                     .call()
-                    .content();
+                    .content());
 
             chatMemoryService.saveInteraction(session, message, response);
             registrarMetrica(sessionIdMetrica, usuario, message, response, true, null, calcularTiempoRespuestaMs(inicioMs));
@@ -117,6 +125,17 @@ public class ChatOrchestrator {
         } catch (RuntimeException e) {
             registrarMetrica(sessionIdMetrica, usuario, message, null, false, e.getMessage(), calcularTiempoRespuestaMs(inicioMs));
             throw new ChatProcessingException(e);
+        }
+    }
+
+    private <T> T ejecutarConFallback(java.util.function.Function<ChatClient, T> operacion) {
+        try {
+            return operacion.apply(chatClient);
+        } catch (RuntimeException groqError) {
+            if (geminiChatClient == null) {
+                throw groqError;
+            }
+            return operacion.apply(geminiChatClient);
         }
     }
 

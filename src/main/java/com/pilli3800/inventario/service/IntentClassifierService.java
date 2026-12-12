@@ -6,6 +6,7 @@ import com.pilli3800.inventario.data.models.chat.ChatMessage;
 import com.pilli3800.inventario.data.models.enums.ChatIntent;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -28,6 +29,10 @@ public class IntentClassifierService {
 
     private final ChatClient classifierChatClient;
 
+    @Autowired(required = false)
+    @Qualifier("geminiChatClient")
+    private ChatClient geminiChatClient;
+
     public IntentClassifierService(
             @Qualifier("classifierChatClient") ChatClient classifierChatClient
     ) {
@@ -45,11 +50,15 @@ public class IntentClassifierService {
                     : null;
             String userPrompt = construirPromptUsuario(message, contextoParaClasificar, historialReciente);
 
-            IntentClassificationResult result = classifierChatClient.prompt()
-                    .system(CLASSIFIER_PROMPT)
-                    .user(userPrompt)
-                    .call()
-                    .entity(IntentClassificationResult.class);
+            IntentClassificationResult result;
+            try {
+                result = clasificarCon(classifierChatClient, userPrompt);
+            } catch (RuntimeException groqError) {
+                if (geminiChatClient == null) {
+                    throw groqError;
+                }
+                result = clasificarCon(geminiChatClient, userPrompt);
+            }
 
             if (result == null || result.intent() == null) {
                 return fallback();
@@ -59,6 +68,14 @@ public class IntentClassifierService {
         } catch (RuntimeException ex) {
             return fallback();
         }
+    }
+
+    private IntentClassificationResult clasificarCon(ChatClient cliente, String userPrompt) {
+        return cliente.prompt()
+                .system(CLASSIFIER_PROMPT)
+                .user(userPrompt)
+                .call()
+                .entity(IntentClassificationResult.class);
     }
 
     private String construirPromptUsuario(
