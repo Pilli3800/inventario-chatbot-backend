@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.validation.Valid;
 
 import java.time.LocalDate;
 
@@ -38,7 +40,7 @@ public class ChatController {
     @PostMapping
     @ResponseStatus(HttpStatus.OK)
     public SingleResponse<ChatResponse> chat(
-            @RequestBody ChatRequest request,
+            @Valid @RequestBody ChatRequest request,
             Authentication authentication
     ) {
         return new SingleResponse<>(
@@ -70,6 +72,7 @@ public class ChatController {
     }
 
     @GetMapping("/dashboard")
+    @PreAuthorize("hasAnyRole('ADMINISTRACION', 'GERENCIA')")
     @ResponseStatus(HttpStatus.OK)
     public SingleResponse<IaChatDashboardDto> getDashboard(
             @RequestParam(required = false) LocalDate fechaDesde,

@@ -13,7 +13,6 @@ import java.security.Key;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 public class JwtService {
@@ -61,7 +60,7 @@ public class JwtService {
             return list.stream()
                     .filter(Objects::nonNull)
                     .map(Object::toString)
-                    .collect(Collectors.toList());
+                    .toList();
         }
         return Collections.emptyList();
     }
@@ -73,7 +72,7 @@ public class JwtService {
 
     private boolean isTokenExpired(String token) {
         Date expiration = extractAllClaims(token).getExpiration();
-        return expiration.before(new Date());
+        return Instant.now().isAfter(expiration.toInstant());
     }
 
     private Claims extractAllClaims(String token) {

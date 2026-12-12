@@ -104,7 +104,7 @@ public class ComprobanteDevolucionService {
 
         ComprobanteDevolucion comprobante = new ComprobanteDevolucion();
         comprobante.setSolicitud(solicitud);
-        comprobante.setFechaGeneracion(LocalDateTime.now());
+        comprobante.setFechaGeneracion(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         comprobante.setObservaciones(solicitud.getObservacionesDevolucion());
         comprobante.setNumeroComprobante("TMP-" + UUID.randomUUID().toString().substring(0, 8));
 
@@ -162,7 +162,7 @@ public class ComprobanteDevolucionService {
         firma.setCodigoUsuarioSnapshot(usuario.getIdentUsuario());
         firma.setNombreUsuarioSnapshot(nombreCompleto(usuario));
         firma.setDniSnapshot(usuario.getDni());
-        firma.setFechaFirma(fechaFirma != null ? fechaFirma : LocalDateTime.now());
+        firma.setFechaFirma(fechaFirma != null ? fechaFirma : LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         return firma;
     }
 

@@ -1,6 +1,5 @@
 package com.pilli3800.inventario.repository;
 
-import com.pilli3800.inventario.data.dto.response.SedeDto;
 import com.pilli3800.inventario.data.models.Sede;
 import org.springframework.data.jpa.repository.JpaRepository;
 

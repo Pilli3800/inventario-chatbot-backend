@@ -8,7 +8,18 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ItemSpecifications {
+public final class ItemSpecifications {
+
+    private static final String CAMPO_NOMBRE = "nombre";
+    private static final String CAMPO_CODIGO_ITEM = "codigoItem";
+    private static final String CAMPO_TIPO = "tipo";
+    private static final String CAMPO_ENABLED = "enabled";
+    private static final String REPLACE = "replace";
+    private static final String ESPACIO = " ";
+    private static final String VACIO = "";
+
+    private ItemSpecifications() {
+    }
 
     public static Specification<Item> search(ItemSearchRequest request) {
         return (root, query, cb) -> {
@@ -26,11 +37,11 @@ public class ItemSpecifications {
                 predicates.add(
                         cb.like(
                                 cb.function(
-                                        "replace",
+                                        REPLACE,
                                         String.class,
-                                        cb.lower(root.get("nombre")),
-                                        cb.literal(" "),
-                                        cb.literal("")
+                                        cb.lower(root.get(CAMPO_NOMBRE)),
+                                        cb.literal(ESPACIO),
+                                        cb.literal(VACIO)
                                 ),
                                 "%" + nombre + "%"
                         )
@@ -47,11 +58,11 @@ public class ItemSpecifications {
                 predicates.add(
                         cb.like(
                                 cb.function(
-                                        "replace",
+                                        REPLACE,
                                         String.class,
-                                        cb.lower(root.get("codigoItem")),
-                                        cb.literal(" "),
-                                        cb.literal("")
+                                        cb.lower(root.get(CAMPO_CODIGO_ITEM)),
+                                        cb.literal(ESPACIO),
+                                        cb.literal(VACIO)
                                 ),
                                 "%" + codigo + "%"
                         )
@@ -61,14 +72,14 @@ public class ItemSpecifications {
             // TipoItem
             if (request.tipo() != null) {
                 predicates.add(
-                        cb.equal(root.get("tipo"), request.tipo())
+                        cb.equal(root.get(CAMPO_TIPO), request.tipo())
                 );
             }
 
             // Estado
             if (request.enabled() != null) {
                 predicates.add(
-                        cb.equal(root.get("enabled"), request.enabled())
+                        cb.equal(root.get(CAMPO_ENABLED), request.enabled())
                 );
             }
 
@@ -91,11 +102,11 @@ public class ItemSpecifications {
                 predicates.add(
                         cb.like(
                                 cb.function(
-                                        "replace",
+                                        REPLACE,
                                         String.class,
-                                        cb.lower(root.get("nombre")),
-                                        cb.literal(" "),
-                                        cb.literal("")
+                                        cb.lower(root.get(CAMPO_NOMBRE)),
+                                        cb.literal(ESPACIO),
+                                        cb.literal(VACIO)
                                 ),
                                 texto + "%"
                         )
@@ -104,7 +115,7 @@ public class ItemSpecifications {
 
             if (enabled != null) {
                 predicates.add(
-                        cb.equal(root.get("enabled"), enabled)
+                        cb.equal(root.get(CAMPO_ENABLED), enabled)
                 );
             }
 

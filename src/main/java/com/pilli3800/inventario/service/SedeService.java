@@ -8,10 +8,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
 public class SedeService {
+
+    private static final String SEDE_NO_ENCONTRADA = "Sede no encontrada";
+    private static final String ITEM_NO_ENCONTRADO = "Item no encontrado";
 
     private final SedeRepository sedeRepository;
 
@@ -20,7 +24,9 @@ public class SedeService {
     }
 
     public SedeDto getSede(String codigoSede) {
-        return sedeRepository.findByCodigo(codigoSede).map(SedeDto::from).orElseThrow(() -> new RuntimeException("Sede no encontrada"));
+        return sedeRepository.findByCodigo(codigoSede)
+                .map(SedeDto::from)
+                .orElseThrow(() -> new NoSuchElementException(SEDE_NO_ENCONTRADA));
     }
 
     public List<SedeDto> getSedesAtivas() {
@@ -29,7 +35,7 @@ public class SedeService {
 
     private void setSedeEnabled(String codigoSede, boolean enabled) {
         Sede sede = sedeRepository.findByCodigo(codigoSede)
-                .orElseThrow(() -> new RuntimeException("Item no encontrado"));
+                .orElseThrow(() -> new NoSuchElementException(ITEM_NO_ENCONTRADO));
 
         sede.setEnabled(enabled);
         sedeRepository.save(sede);
@@ -45,7 +51,7 @@ public class SedeService {
 
     public SedeDto updateSede(SedeUpdateRequest request, String codigoSede) {
         Sede sede = sedeRepository.findByCodigo(codigoSede)
-                .orElseThrow(() -> new RuntimeException("Item no encontrado"));
+                .orElseThrow(() -> new NoSuchElementException(ITEM_NO_ENCONTRADO));
         sede.setNombre(request.nombre());
         sede.setDescripcion(request.descripcion());
         return SedeDto.from(sedeRepository.save(sede));

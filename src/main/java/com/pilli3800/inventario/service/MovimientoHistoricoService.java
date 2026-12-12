@@ -26,6 +26,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.NoSuchElementException;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -49,11 +50,11 @@ public class MovimientoHistoricoService {
     ) {
 
         MovimientoInventario movimiento = movimientoInventarioRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Movimiento no encontrado"));
+                .orElseThrow(() -> new NoSuchElementException("Movimiento no encontrado"));
 
         if (esJefeCuadrilla) {
             if (!movimiento.getUsuario().getIdentUsuario().equals(usuarioIdent)) {
-                throw new RuntimeException("No tiene permiso para ver este movimiento");
+                throw new SecurityException("No tiene permiso para ver este movimiento");
             }
         }
 

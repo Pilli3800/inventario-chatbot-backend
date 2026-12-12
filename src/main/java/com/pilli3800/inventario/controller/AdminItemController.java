@@ -39,7 +39,7 @@ public class AdminItemController {
 
         byte[] excel = itemService.exportItemsToExcelAuditoria(request);
 
-        String fecha = LocalDate.now()
+        String fecha = LocalDate.now(java.time.ZoneId.of("America/Lima"))
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         String filename = "items_auditoria_" + fecha + ".xlsx";
 

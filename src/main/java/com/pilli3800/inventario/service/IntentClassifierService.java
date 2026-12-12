@@ -21,7 +21,8 @@ public class IntentClassifierService {
             Si el usuario pide crear, modificar, aprobar, eliminar o ejecutar acciones, devuelve FUERA_DE_CONTEXTO.
             Si el usuario saluda o pregunta que puedes hacer, devuelve CAPACIDADES_CHAT.
             Si el usuario pide ayuda sobre la pantalla actual, devuelve AYUDA_PANTALLA.
-            Usa BUSCAR_ITEM, CONSULTAR_MOVIMIENTO, CONSULTAR_HISTORIAL, CONSULTAR_STOCK, CONSULTAR_CONSUMO_ANOMALO, CONSULTAR_EVOLUCION_CONSUMO o CONSULTAR_PROYECCION_CONSUMO solo si la consulta pertenece claramente al dominio.
+            Las únicas intenciones habilitadas son BUSCAR_ITEM, CONSULTAR_MOVIMIENTO, CONSULTAR_HISTORIAL, CONSULTAR_STOCK, AYUDA_PANTALLA y CAPACIDADES_CHAT.
+            Las consultas de anomalías, evolución o proyección de consumo no están habilitadas; clasifícalas como FUERA_DE_CONTEXTO.
             Extrae codigo de item, nombre de item, sede y servicio cuando existan.
             """;
 
@@ -39,7 +40,10 @@ public class IntentClassifierService {
             List<ChatMessage> historialReciente
     ) {
         try {
-            String userPrompt = construirPromptUsuario(message, contextoPantalla, historialReciente);
+            ChatScreenContextRequest contextoParaClasificar = solicitaAyudaPantalla(message)
+                    ? contextoPantalla
+                    : null;
+            String userPrompt = construirPromptUsuario(message, contextoParaClasificar, historialReciente);
 
             IntentClassificationResult result = classifierChatClient.prompt()
                     .system(CLASSIFIER_PROMPT)
@@ -86,7 +90,7 @@ public class IntentClassifierService {
                     .append(System.lineSeparator());
 
             historialReciente.stream()
-                    .skip(Math.max(0, historialReciente.size() - 6L))
+                    .skip(Math.max(0, historialReciente.size() - 4L))
                     .forEach(chatMessage -> prompt
                             .append("- ")
                             .append(chatMessage.getRole().name())
@@ -111,6 +115,21 @@ public class IntentClassifierService {
                 null,
                 null
         );
+    }
+
+    private boolean solicitaAyudaPantalla(String message) {
+        if (message == null) {
+            return false;
+        }
+
+        String texto = message.toLowerCase();
+        return texto.contains("pantalla")
+                || texto.contains("boton")
+                || texto.contains("botón")
+                || texto.contains("aqui")
+                || texto.contains("aquí")
+                || texto.contains("modulo")
+                || texto.contains("módulo");
     }
 
     private String valor(String valor) {

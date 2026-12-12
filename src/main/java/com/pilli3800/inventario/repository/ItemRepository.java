@@ -1,6 +1,5 @@
 package com.pilli3800.inventario.repository;
 
-import com.pilli3800.inventario.data.dto.response.ItemDto;
 import com.pilli3800.inventario.data.models.MovimientoInventario;
 import com.pilli3800.inventario.data.models.item.Item;
 import org.springframework.data.jpa.repository.JpaRepository;

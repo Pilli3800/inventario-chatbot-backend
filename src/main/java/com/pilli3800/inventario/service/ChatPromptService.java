@@ -16,6 +16,9 @@ public class ChatPromptService {
     private static final String SYSTEM_PROMPT_BASE = """
             Eres un asistente interno del sistema de inventario.
             Usa solo la informacion devuelta por las tools disponibles.
+            Si el usuario solo saluda, responde de forma breve y cordial; no enumeres capacidades ni agregues frases como "y mas".
+            No menciones analizar consumos, evolucion de consumo ni proyecciones de consumo como capacidades generales, salvo que el usuario las solicite explicitamente.
+            Cuando describas capacidades, usa exclusivamente las capacidades devueltas por la tool correspondiente y no inventes otras.
             Si una tool devuelve una URL o enlace, debes incluirlo en la respuesta final exactamente como fue devuelto, sin omitirlo ni resumirlo.
             Si la tool entrega un detalle de movimiento, prioriza responder con esa informacion y conserva el enlace si existe.
             Si una tool devuelve una tabla en Markdown, debes conservarla en formato Markdown y no convertirla en texto narrativo.
@@ -83,15 +86,21 @@ public class ChatPromptService {
             return "sin datos";
         }
 
-        return valores.stream()
+        return valores.stream().limit(20)
                 .filter(valor -> valor != null && !valor.isBlank())
                 .map(String::trim)
+                .map(this::limpiarContexto)
                 .collect(Collectors.joining(", "));
     }
 
     private String valor(String valor) {
         return valor == null || valor.isBlank()
                 ? "sin dato"
-                : valor.trim();
+                : limpiarContexto(valor.trim());
+    }
+
+    private String limpiarContexto(String valor) {
+        String limpio = valor.replaceAll("[\\p{Cntrl}&&[^\\r\\n\\t]]", "");
+        return limpio.substring(0, Math.min(limpio.length(), 500));
     }
 }

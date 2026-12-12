@@ -10,7 +10,26 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MovimientoInventarioSpecifications {
+public final class MovimientoInventarioSpecifications {
+
+    private static final String CAMPO_TIPO_MOVIMIENTO = "tipoMovimiento";
+    private static final String CAMPO_USUARIO = "usuario";
+    private static final String CAMPO_IDENT_USUARIO = "identUsuario";
+    private static final String CAMPO_INVENTARIO_ORIGEN = "inventarioOrigen";
+    private static final String CAMPO_INVENTARIO_DESTINO = "inventarioDestino";
+    private static final String CAMPO_INVENTARIO_SERVICIO_ORIGEN = "inventarioServicioOrigen";
+    private static final String CAMPO_INVENTARIO_SERVICIO_DESTINO = "inventarioServicioDestino";
+    private static final String CAMPO_ITEM = "item";
+    private static final String CAMPO_CODIGO_ITEM = "codigoItem";
+    private static final String CAMPO_SEDE = "sede";
+    private static final String CAMPO_CODIGO = "codigo";
+    private static final String CAMPO_FECHA_MOVIMIENTO = "fechaMovimiento";
+    private static final String CAMPO_CUADRILLA = "cuadrilla";
+    private static final String CAMPO_CODIGO_CUADRILLA = "codigoCuadrilla";
+    private static final String CAMPO_SERVICIO = "servicio";
+
+    private MovimientoInventarioSpecifications() {
+    }
 
     public static Specification<MovimientoInventario> search(
             MovimientoInventarioSearchRequest request
@@ -25,7 +44,7 @@ public class MovimientoInventarioSpecifications {
             // Tipo movimiento
             if (request.tipoMovimiento() != null) {
                 predicates.add(
-                        cb.equal(root.get("tipoMovimiento"), request.tipoMovimiento())
+                        cb.equal(root.get(CAMPO_TIPO_MOVIMIENTO), request.tipoMovimiento())
                 );
             }
 
@@ -33,29 +52,29 @@ public class MovimientoInventarioSpecifications {
             if (request.usuario() != null && !request.usuario().isBlank()) {
                 predicates.add(
                         cb.equal(
-                                cb.lower(root.get("usuario").get("identUsuario")),
+                                cb.lower(root.get(CAMPO_USUARIO).get(CAMPO_IDENT_USUARIO)),
                                 request.usuario().toLowerCase()
                         )
                 );
             }
 
             Join<Object, Object> invOrigen =
-                    root.join("inventarioOrigen", JoinType.LEFT);
+                    root.join(CAMPO_INVENTARIO_ORIGEN, JoinType.LEFT);
             Join<Object, Object> invDestino =
-                    root.join("inventarioDestino", JoinType.LEFT);
+                    root.join(CAMPO_INVENTARIO_DESTINO, JoinType.LEFT);
             Join<Object, Object> itemOrigenJoin =
-                    invOrigen.join("item", JoinType.LEFT);
+                    invOrigen.join(CAMPO_ITEM, JoinType.LEFT);
 
             Join<Object, Object> itemDestinoJoin =
-                    invDestino.join("item", JoinType.LEFT);
+                    invDestino.join(CAMPO_ITEM, JoinType.LEFT);
             Join<Object, Object> invServicioOrigen =
-                    root.join("inventarioServicioOrigen", JoinType.LEFT);
+                    root.join(CAMPO_INVENTARIO_SERVICIO_ORIGEN, JoinType.LEFT);
             Join<Object, Object> invServicioDestino =
-                    root.join("inventarioServicioDestino", JoinType.LEFT);
+                    root.join(CAMPO_INVENTARIO_SERVICIO_DESTINO, JoinType.LEFT);
             Join<Object, Object> itemServicioOrigenJoin =
-                    invServicioOrigen.join("item", JoinType.LEFT);
+                    invServicioOrigen.join(CAMPO_ITEM, JoinType.LEFT);
             Join<Object, Object> itemServicioDestinoJoin =
-                    invServicioDestino.join("item", JoinType.LEFT);
+                    invServicioDestino.join(CAMPO_ITEM, JoinType.LEFT);
 
             // ITEM
             if (request.codigoItem() != null && !request.codigoItem().isBlank()) {
@@ -88,7 +107,7 @@ public class MovimientoInventarioSpecifications {
             if (request.sedeOrigen() != null && !request.sedeOrigen().isBlank()) {
                 predicates.add(
                         cb.equal(
-                                invOrigen.get("sede").get("codigo"),
+                                invOrigen.get(CAMPO_SEDE).get(CAMPO_CODIGO),
                                 request.sedeOrigen()
                         )
                 );
@@ -98,7 +117,7 @@ public class MovimientoInventarioSpecifications {
             if (request.sedeDestino() != null && !request.sedeDestino().isBlank()) {
                 predicates.add(
                         cb.equal(
-                                invDestino.get("sede").get("codigo"),
+                                invDestino.get(CAMPO_SEDE).get(CAMPO_CODIGO),
                                 request.sedeDestino()
                         )
                 );
@@ -108,7 +127,7 @@ public class MovimientoInventarioSpecifications {
             if (request.fechaDesde() != null) {
                 predicates.add(
                         cb.greaterThanOrEqualTo(
-                                root.get("fechaMovimiento"),
+                                root.get(CAMPO_FECHA_MOVIMIENTO),
                                 request.fechaDesde().atStartOfDay()
                         )
                 );
@@ -117,7 +136,7 @@ public class MovimientoInventarioSpecifications {
             if (request.fechaHasta() != null) {
                 predicates.add(
                         cb.lessThanOrEqualTo(
-                                root.get("fechaMovimiento"),
+                                root.get(CAMPO_FECHA_MOVIMIENTO),
                                 request.fechaHasta().atTime(23, 59, 59)
                         )
                 );
@@ -126,11 +145,11 @@ public class MovimientoInventarioSpecifications {
             // Cuadrilla (solo auditoría)
             if (request.codigoCuadrilla() != null && !request.codigoCuadrilla().isBlank()) {
                 Join<Object, Object> cuadrillaJoin =
-                        root.join("cuadrilla", JoinType.LEFT);
+                        root.join(CAMPO_CUADRILLA, JoinType.LEFT);
 
                 predicates.add(
                         cb.equal(
-                                cuadrillaJoin.get("codigoCuadrilla"),
+                                cuadrillaJoin.get(CAMPO_CODIGO_CUADRILLA),
                                 request.codigoCuadrilla()
                         )
                 );
@@ -140,23 +159,23 @@ public class MovimientoInventarioSpecifications {
             if (request.codigoServicio() != null && !request.codigoServicio().isBlank()) {
 
                 Join<Object, Object> cuadrillaJoin =
-                        root.join("cuadrilla", JoinType.LEFT);
+                        root.join(CAMPO_CUADRILLA, JoinType.LEFT);
 
                 Join<Object, Object> servicioJoin =
-                        cuadrillaJoin.join("servicio", JoinType.LEFT);
+                        cuadrillaJoin.join(CAMPO_SERVICIO, JoinType.LEFT);
 
                 predicates.add(
                         cb.or(
                                 cb.equal(
-                                        servicioJoin.get("codigo"),
+                                        servicioJoin.get(CAMPO_CODIGO),
                                         request.codigoServicio()
                                 ),
                                 cb.equal(
-                                        invServicioOrigen.get("servicio").get("codigo"),
+                                        invServicioOrigen.get(CAMPO_SERVICIO).get(CAMPO_CODIGO),
                                         request.codigoServicio()
                                 ),
                                 cb.equal(
-                                        invServicioDestino.get("servicio").get("codigo"),
+                                        invServicioDestino.get(CAMPO_SERVICIO).get(CAMPO_CODIGO),
                                         request.codigoServicio()
                                 )
                         )

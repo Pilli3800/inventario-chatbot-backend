@@ -22,14 +22,17 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.List;
-
 import java.util.HashSet;
+import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class AdminService {
+
+    private static final String USUARIO_NO_ENCONTRADO = "Usuario no encontrado";
+    private static final String NUEVA_CONTRASENA_NO_VACIA = "La nueva contraseña no puede estar vacía";
 
     private final UserRepository userRepository;
     private final RegisterValidator registerValidator;
@@ -39,7 +42,7 @@ public class AdminService {
 
     public UserDto getUser(String identUsuario) {
         return userRepository.findByIdentUsuario(identUsuario)
-                .map(UserDto::from).orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .map(UserDto::from).orElseThrow(() -> new NoSuchElementException(USUARIO_NO_ENCONTRADO));
     }
 
     public Page<UserDto> getUsers(UserSearchRequest request, Pageable pageable) {
@@ -68,7 +71,7 @@ public class AdminService {
     public UserDto updateUser(String identUsuario, UserUpdateRequest request) {
 
         User user = userRepository.findByIdentUsuario(identUsuario)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new NoSuchElementException(USUARIO_NO_ENCONTRADO));
 
         userUpdateValidator.validate(user.getId(), request);
 
@@ -87,7 +90,7 @@ public class AdminService {
 
     private void setUserEnabled(String identUsuario, boolean enabled) {
         User user = userRepository.findByIdentUsuario(identUsuario)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new NoSuchElementException(USUARIO_NO_ENCONTRADO));
 
         user.setEnabled(enabled);
         userRepository.save(user);
@@ -103,10 +106,10 @@ public class AdminService {
 
     public void resetPassword(String identUsuario, String nuevaPassword) {
         User user = userRepository.findByIdentUsuario(identUsuario)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new NoSuchElementException(USUARIO_NO_ENCONTRADO));
 
         if (nuevaPassword == null || nuevaPassword.isBlank()) {
-            throw new RuntimeException("La nueva contraseña no puede estar vacía");
+            throw new IllegalArgumentException("La nueva contraseña no puede estar vacía");
         }
 
         user.setPassword(passwordEncoder.encode(nuevaPassword));

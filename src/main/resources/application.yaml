@@ -1,4 +1,8 @@
 spring:
+  http:
+    client:
+      connect-timeout: 5s
+      read-timeout: 30s
   config:
     import: optional:file:.env[.properties]
 
@@ -46,10 +50,13 @@ spring.ai:
       options:
         model: ${AI_MODEL}
         temperature: ${AI_TEMPERATURE}
+        max-tokens: ${AI_MAX_TOKENS:500}
 
 inventario:
   chat:
     session-retention-days: 15
+    max-requests-per-minute: ${AI_MAX_REQUESTS_PER_MINUTE:20}
+    max-history-chars: ${AI_MAX_HISTORY_CHARS:8000}
 
 app:
   cors:
@@ -59,3 +66,10 @@ app:
   uploads:
     items-path: ${APP_UPLOADS_ITEMS_PATH}
     items-public-base-url: ${APP_UPLOADS_ITEMS_PUBLIC_BASE_URL}
+
+spring.cloud.openfeign:
+  client:
+    config:
+      cliente-consumo-ml:
+        connectTimeout: 5000
+        readTimeout: 15000

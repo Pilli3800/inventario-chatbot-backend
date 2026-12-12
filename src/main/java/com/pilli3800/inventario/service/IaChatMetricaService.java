@@ -36,7 +36,7 @@ public class IaChatMetricaService {
         IaChatMetrica metrica = new IaChatMetrica();
         metrica.setSessionId(sessionId);
         metrica.setUsuario(usuario);
-        metrica.setFechaConsulta(LocalDateTime.now());
+        metrica.setFechaConsulta(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         metrica.setLongitudMensaje(longitud(mensaje));
         metrica.setLongitudRespuesta(longitud(respuesta));
         metrica.setTiempoRespuestaMs(tiempoRespuestaMs);
@@ -68,9 +68,9 @@ public class IaChatMetricaService {
         );
 
         Long totalUsuariosActivos = userRepository.countByEnabledTrue();
-        Long consultasHoy = contarConsultasDesde(LocalDate.now().atStartOfDay(), usuarioFiltro);
-        Long consultasUltimos7Dias = contarConsultasDesde(LocalDate.now().minusDays(6).atStartOfDay(), usuarioFiltro);
-        Long consultasUltimos30Dias = contarConsultasDesde(LocalDate.now().minusDays(29).atStartOfDay(), usuarioFiltro);
+        Long consultasHoy = contarConsultasDesde(LocalDate.now(java.time.ZoneId.of("America/Lima")).atStartOfDay(), usuarioFiltro);
+        Long consultasUltimos7Dias = contarConsultasDesde(LocalDate.now(java.time.ZoneId.of("America/Lima")).minusDays(6).atStartOfDay(), usuarioFiltro);
+        Long consultasUltimos30Dias = contarConsultasDesde(LocalDate.now(java.time.ZoneId.of("America/Lima")).minusDays(29).atStartOfDay(), usuarioFiltro);
         Double promedioTiempoRespuestaMs = iaChatMetricaRepository.obtenerPromedioTiempoRespuestaMs(
                 fechaDesdeFiltro,
                 fechaHastaFiltro,
@@ -109,7 +109,7 @@ public class IaChatMetricaService {
     private Long contarConsultasDesde(LocalDateTime fechaDesde, String usuario) {
         return iaChatMetricaRepository.contarConsultas(
                 fechaDesde,
-                LocalDateTime.now(),
+            LocalDateTime.now(java.time.ZoneId.of("America/Lima")),
                 usuario
         );
     }

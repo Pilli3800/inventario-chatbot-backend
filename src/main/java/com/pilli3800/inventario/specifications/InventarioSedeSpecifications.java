@@ -3,92 +3,101 @@ package com.pilli3800.inventario.specifications;
 import com.pilli3800.inventario.data.dto.request.InventarioSedeSearchRequest;
 import com.pilli3800.inventario.data.models.InventarioSede;
 import com.pilli3800.inventario.data.models.item.Item;
-import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class InventarioSedeSpecifications {
+public final class InventarioSedeSpecifications {
+
+    private static final String CAMPO_SEDE = "sede";
+    private static final String CAMPO_CODIGO = "codigo";
+    private static final String CAMPO_ITEM = "item";
+    private static final String CAMPO_NOMBRE = "nombre";
+    private static final String CAMPO_CODIGO_ITEM = "codigoItem";
+    private static final String CAMPO_TIPO = "tipo";
+    private static final String CAMPO_ENABLED = "enabled";
+    private static final String CAMPO_STOCK = "stock";
+
+    private InventarioSedeSpecifications() {
+    }
 
     public static Specification<InventarioSede> search(InventarioSedeSearchRequest request) {
         return (root, query, cb) -> {
-
             List<Predicate> predicates = new ArrayList<>();
             query.distinct(true);
 
-            // Sede (obligatoria)
-            predicates.add(
-                    cb.equal(root.get("sede").get("codigo"), request.sedeCodigo())
-            );
+            predicates.add(cb.equal(root.get(CAMPO_SEDE).get(CAMPO_CODIGO), request.sedeCodigo()));
 
-            Join<InventarioSede, Item> itemJoin = root.join("item");
-
-            // Nombre Item
-            if (request.nombreItem() != null && !request.nombreItem().isBlank()) {
-                String nombre = request.nombreItem()
-                        .toLowerCase()
-                        .replaceAll("\\s+", "");
-
-                predicates.add(
-                        cb.like(
-                                cb.function(
-                                        "replace",
-                                        String.class,
-                                        cb.lower(itemJoin.get("nombre")),
-                                        cb.literal(" "),
-                                        cb.literal("")
-                                ),
-                                "%" + nombre + "%"
-                        )
-                );
-            }
-
-            // Código Item
-            if (request.codigoItem() != null && !request.codigoItem().isBlank()) {
-                String codigo = request.codigoItem()
-                        .toLowerCase()
-                        .replaceAll("\\s+", "");
-
-                predicates.add(
-                        cb.like(
-                                cb.function(
-                                        "replace",
-                                        String.class,
-                                        cb.lower(itemJoin.get("codigoItem")),
-                                        cb.literal(" "),
-                                        cb.literal("")
-                                ),
-                                "%" + codigo + "%"
-                        )
-                );
-            }
-
-            // Tipo Item
-            if (request.tipoItem() != null) {
-                predicates.add(
-                        cb.equal(itemJoin.get("tipo"), request.tipoItem())
-                );
-            }
-
-            // Estado Item
-            if (request.enabledItem() != null) {
-                predicates.add(
-                        cb.equal(itemJoin.get("enabled"), request.enabledItem())
-                );
-            }
-
-            // Con stock / sin stock
-            if (request.conStock() != null) {
-                if (request.conStock()) {
-                    predicates.add(cb.greaterThan(root.get("stock"), 0L));
-                } else {
-                    predicates.add(cb.equal(root.get("stock"), 0L));
-                }
-            }
+            var itemJoin = root.join(CAMPO_ITEM);
+            agregarFiltroTexto(request.nombreItem(), itemJoin.get(CAMPO_NOMBRE), cb, predicates);
+            agregarFiltroTexto(request.codigoItem(), itemJoin.get(CAMPO_CODIGO_ITEM), cb, predicates);
+            agregarFiltroTipo(request.tipoItem(), itemJoin, predicates);
+            agregarFiltroEstado(request.enabledItem(), itemJoin, predicates);
+            agregarFiltroStock(request.conStock(), root, cb, predicates);
 
             return cb.and(predicates.toArray(new Predicate[0]));
         };
+    }
+
+    private static void agregarFiltroTexto(
+            String valor,
+            Path<String> campo,
+            CriteriaBuilder cb,
+            List<Predicate> predicates
+    ) {
+        if (valor == null || valor.isBlank()) {
+            return;
+        }
+
+        String normalizado = valor.toLowerCase().replaceAll("\\s+", "");
+        predicates.add(
+                cb.like(
+                        cb.function(
+                                "replace",
+                                String.class,
+                                cb.lower(campo),
+                                cb.literal(" "),
+                                cb.literal("")
+                        ),
+                        "%" + normalizado + "%"
+                )
+        );
+    }
+
+    private static void agregarFiltroTipo(
+            Object tipoItem,
+            jakarta.persistence.criteria.Join<?, ?> itemJoin,
+            List<Predicate> predicates
+    ) {
+        if (tipoItem != null) {
+            predicates.add(itemJoin.get(CAMPO_TIPO).in(tipoItem));
+        }
+    }
+
+    private static void agregarFiltroEstado(
+            Boolean enabledItem,
+            jakarta.persistence.criteria.Join<?, ?> itemJoin,
+            List<Predicate> predicates
+    ) {
+        if (enabledItem != null) {
+            predicates.add(itemJoin.get(CAMPO_ENABLED).in(enabledItem));
+        }
+    }
+
+    private static void agregarFiltroStock(
+            Boolean conStock,
+            jakarta.persistence.criteria.Root<InventarioSede> root,
+            CriteriaBuilder cb,
+            List<Predicate> predicates
+    ) {
+        if (Boolean.TRUE.equals(conStock)) {
+            predicates.add(cb.greaterThan(root.get(CAMPO_STOCK), 0L));
+        } else if (Boolean.FALSE.equals(conStock)) {
+            predicates.add(cb.equal(root.get(CAMPO_STOCK), 0L));
+        }
     }
 }

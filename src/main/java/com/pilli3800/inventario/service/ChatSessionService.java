@@ -54,13 +54,13 @@ public class ChatSessionService {
     }
 
     private ChatSession touchSession(ChatSession session) {
-        session.setFcActualizacion(LocalDateTime.now());
+        session.setFcActualizacion(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         return chatSessionRepository.save(session);
     }
 
     @Scheduled(cron = "0 0 2 * * *")
     public void deleteExpiredSessions() {
-        LocalDateTime fechaLimite = LocalDateTime.now().minusDays(sessionRetentionDays);
+        LocalDateTime fechaLimite = LocalDateTime.now(java.time.ZoneId.of("America/Lima")).minusDays(sessionRetentionDays);
         List<ChatSession> sessions = chatSessionRepository.findSessionsToDelete(fechaLimite);
 
         if (sessions.isEmpty()) {

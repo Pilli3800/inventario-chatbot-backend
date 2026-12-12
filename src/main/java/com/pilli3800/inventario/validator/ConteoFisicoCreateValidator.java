@@ -19,6 +19,19 @@ public class ConteoFisicoCreateValidator {
     public void validate(ConteoFisicoCreateRequest request) {
         List<String> errors = new ArrayList<>();
 
+        validarEncabezado(request, errors);
+        validarDetalles(request, errors);
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (!esAutenticado(auth)) {
+            errors.add("Usuario no autenticado");
+        }
+
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+    }
+
+    private void validarEncabezado(ConteoFisicoCreateRequest request, List<String> errors) {
         if (request.tipoInventario() == null) {
             errors.add("El tipo de inventario es obligatorio");
         }
@@ -29,46 +42,55 @@ public class ConteoFisicoCreateValidator {
 
         if (request.detalles() == null || request.detalles().isEmpty()) {
             errors.add("El conteo debe tener al menos un item");
-        } else {
-            Set<String> codigos = new HashSet<>();
-            for (ConteoFisicoDetalleRequest detalle : request.detalles()) {
-                if (detalle == null) {
-                    errors.add("Los items del conteo no son validos");
-                    continue;
-                }
+        }
+    }
 
-                if (detalle.codigoItem() == null || detalle.codigoItem().isBlank()) {
-                    errors.add("El codigo de item es obligatorio");
-                    continue;
-                }
-
-                String codigoItem = TextNormalizer.normalizeCode(detalle.codigoItem());
-                if (!codigos.add(codigoItem)) {
-                    errors.add("No se permiten items duplicados en el conteo");
-                    continue;
-                }
-
-                if (detalle.stockSistema() == null) {
-                    errors.add("El stock del sistema es obligatorio para el item: " + codigoItem);
-                } else if (detalle.stockSistema() < 0) {
-                    errors.add("El stock del sistema no puede ser negativo para el item: " + codigoItem);
-                }
-
-                if (detalle.cantidadFisica() == null) {
-                    errors.add("La cantidad fisica es obligatoria para el item: " + codigoItem);
-                } else if (detalle.cantidadFisica() < 0) {
-                    errors.add("La cantidad fisica debe ser mayor o igual a 0 para el item: " + codigoItem);
-                }
-            }
+    private void validarDetalles(ConteoFisicoCreateRequest request, List<String> errors) {
+        if (request.detalles() == null || request.detalles().isEmpty()) {
+            return;
         }
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getName())) {
-            errors.add("Usuario no autenticado");
+        Set<String> codigos = new HashSet<>();
+        for (ConteoFisicoDetalleRequest detalle : request.detalles()) {
+            validarDetalle(detalle, codigos, errors);
+        }
+    }
+
+    private void validarDetalle(
+            ConteoFisicoDetalleRequest detalle,
+            Set<String> codigos,
+            List<String> errors
+    ) {
+        if (detalle == null) {
+            errors.add("Los items del conteo no son validos");
+            return;
         }
 
-        if (!errors.isEmpty()) {
-            throw new ValidationException(errors);
+        if (detalle.codigoItem() == null || detalle.codigoItem().isBlank()) {
+            errors.add("El codigo de item es obligatorio");
+            return;
         }
+
+        String codigoItem = TextNormalizer.normalizeCode(detalle.codigoItem());
+        if (!codigos.add(codigoItem)) {
+            errors.add("No se permiten items duplicados en el conteo");
+            return;
+        }
+
+        if (detalle.stockSistema() == null) {
+            errors.add("El stock del sistema es obligatorio para el item: " + codigoItem);
+        } else if (detalle.stockSistema() < 0) {
+            errors.add("El stock del sistema no puede ser negativo para el item: " + codigoItem);
+        }
+
+        if (detalle.cantidadFisica() == null) {
+            errors.add("La cantidad fisica es obligatoria para el item: " + codigoItem);
+        } else if (detalle.cantidadFisica() < 0) {
+            errors.add("La cantidad fisica debe ser mayor o igual a 0 para el item: " + codigoItem);
+        }
+    }
+
+    private boolean esAutenticado(Authentication auth) {
+        return auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName());
     }
 }

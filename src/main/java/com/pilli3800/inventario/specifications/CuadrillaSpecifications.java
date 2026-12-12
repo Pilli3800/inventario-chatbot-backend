@@ -9,7 +9,10 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CuadrillaSpecifications {
+public final class CuadrillaSpecifications {
+
+    private CuadrillaSpecifications() {
+    }
 
     public static Specification<Cuadrilla> search(CuadrillaSearchRequest request) {
 

@@ -28,9 +28,22 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(RuntimeException.class)
+    @ExceptionHandler(ChatProcessingException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public SingleResponse<String> handleRuntimeException(
+            RuntimeException e,
+            HttpServletRequest request
+    ) {
+        return new SingleResponse<>(
+                HttpStatus.CONFLICT.value(),
+                request.getRequestURI(),
+                e.getMessage()
+        );
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public SingleResponse<String> handleGenericRuntimeException(
             RuntimeException e,
             HttpServletRequest request
     ) {

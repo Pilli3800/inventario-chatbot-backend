@@ -26,6 +26,8 @@ import java.time.format.DateTimeFormatter;
 @RequiredArgsConstructor
 public class AdminUserController {
 
+    private static final String BASE_PATH = "/api/admin/users";
+
     private final AdminService adminService;
 
     @PostMapping
@@ -33,7 +35,7 @@ public class AdminUserController {
     public SingleResponse<UserDto> createUser(@Valid @RequestBody RegisterRequest request) {
         return new SingleResponse<>(
                 201,
-                "/api/admin/users",
+                BASE_PATH,
                 adminService.createUser(request)
         );
     }
@@ -46,7 +48,7 @@ public class AdminUserController {
     ) {
         return new SingleResponse<>(
                 200,
-                "/api/admin/users/" + identUsuario,
+                BASE_PATH + "/" + identUsuario,
                 adminService.updateUser(identUsuario, request)
         );
     }
@@ -55,14 +57,14 @@ public class AdminUserController {
     @ResponseStatus(HttpStatus.OK)
     public SingleResponse<String> disableUser(@PathVariable String identUsuario) {
         adminService.disableUser(identUsuario);
-        return new SingleResponse<>(200, "/api/admin/users/" + identUsuario + "/desactivar", "Usuario desactivado");
+        return new SingleResponse<>(200, BASE_PATH + "/" + identUsuario + "/desactivar", "Usuario desactivado");
     }
 
     @PatchMapping("/{identUsuario}/activar")
     @ResponseStatus(HttpStatus.OK)
     public SingleResponse<String> enableUser(@PathVariable String identUsuario) {
         adminService.enableUser(identUsuario);
-        return new SingleResponse<>(200, "/api/admin/users/" + identUsuario + "/activar", "Usuario activado");
+        return new SingleResponse<>(200, BASE_PATH + "/" + identUsuario + "/activar", "Usuario activado");
     }
 
     @PatchMapping("/{identUsuario}/password")
@@ -74,7 +76,7 @@ public class AdminUserController {
         adminService.resetPassword(identUsuario, request.password());
         return new SingleResponse<>(
                 200,
-                "/api/admin/users/" + identUsuario + "/password",
+                BASE_PATH + "/" + identUsuario + "/password",
                 "Contraseña actualizada por administrador"
         );
     }
@@ -96,7 +98,7 @@ public class AdminUserController {
 
         byte[] excel = adminService.exportUsersToExcel(request);
 
-        String fecha = LocalDate.now()
+        String fecha = LocalDate.now(java.time.ZoneId.of("America/Lima"))
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         String filename = "usuarios_" + fecha + ".xlsx";
 

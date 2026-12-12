@@ -8,6 +8,7 @@ import com.pilli3800.inventario.data.models.enums.ChatMessageRole;
 import com.pilli3800.inventario.repository.ChatMessageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.Collections;
 import java.util.List;
@@ -18,8 +19,25 @@ public class ChatMemoryService {
 
     private final ChatMessageRepository chatMessageRepository;
 
+    @Value("${inventario.chat.max-history-chars:8000}")
+    private int maxHistoryChars = 8000;
+
     public List<ChatMessage> getRecentMessages(ChatSession session) {
-        List<ChatMessage> messages = chatMessageRepository.findTop20BySessionOrderByIdDesc(session);
+        List<ChatMessage> messages = new java.util.ArrayList<>();
+        int chars = 0;
+
+        for (ChatMessage message : chatMessageRepository.findTop20BySessionOrderByIdDesc(session)) {
+            int messageChars = message.getContent() == null ? 0 : message.getContent().length();
+            if (!messages.isEmpty() && chars + messageChars > maxHistoryChars) {
+                break;
+            }
+            messages.add(message);
+            chars += messageChars;
+            if (messages.size() == 4) {
+                break;
+            }
+        }
+
         Collections.reverse(messages);
         return messages;
     }

@@ -13,7 +13,6 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Set;
+import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
 @Service
@@ -68,7 +68,7 @@ public class AuthService {
 
         Set<Role> roles = request.roles().stream().map(
                 nombre -> roleRepository.findByNombreRol(nombre)
-                        .orElseThrow(() -> new RuntimeException("Rol no existe: " + nombre)))
+                        .orElseThrow(() -> new NoSuchElementException("Rol no existe: " + nombre)))
                 .collect(Collectors.toSet());
 
         User user = new User();
@@ -98,10 +98,10 @@ public class AuthService {
     @Transactional
     public void cambiarPassword(String identUsuario, String actualPassword, String nuevaPassword) {
         User user = userRepository.findByIdentUsuario(identUsuario)
-                .orElseThrow(()-> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new NoSuchElementException("Usuario no encontrado"));
 
         if (!passwordEncoder.matches(actualPassword, user.getPassword())) {
-            throw new RuntimeException("Contraseña actual incorrecta");
+            throw new BadCredentialsException("Contraseña actual incorrecta");
         }
 
         user.setPassword(passwordEncoder.encode(nuevaPassword));

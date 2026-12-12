@@ -10,7 +10,10 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
 import java.util.List;
 
-public class FacturaCompraSpecifications {
+public final class FacturaCompraSpecifications {
+
+    private FacturaCompraSpecifications() {
+    }
 
     public static Specification<FacturaCompra> search(FacturaCompraSearchRequest request) {
 

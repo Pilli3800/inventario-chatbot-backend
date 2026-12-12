@@ -7,16 +7,25 @@ import com.pilli3800.inventario.data.dto.response.ml.ConsumoEvolucionResponse;
 import com.pilli3800.inventario.data.dto.response.ml.ConsumoProyeccionDto;
 import com.pilli3800.inventario.data.dto.response.ml.ConsumoProyeccionResponse;
 import com.pilli3800.inventario.service.ConsumoMlService;
+import com.pilli3800.inventario.util.ToolResponseLimiter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Component
 @RequiredArgsConstructor
+@Validated
 public class ConsumoTools {
+
+    private static final String TEXTO_SIGUIENTE_HISTORIAL = " o mostrarte su historial.";
+    private static final String TEXTO_DIAS = " dia(s).";
 
     private final ConsumoMlService consumoMlService;
 
@@ -24,8 +33,8 @@ public class ConsumoTools {
             Revisa si hubo consumos raros o fuera de lo normal para un item y una cuadrilla.
             Usala cuando el usuario quiera saber si algo se salio de lo normal en el consumo.
             """)
-    @PreAuthorize("isAuthenticated()")
-    public String obtenerAnomaliasConsumoRecientes(Integer dias) {
+    @PreAuthorize("isAuthenticated() and !hasRole('JEFE_CUADRILLA')")
+    public String obtenerAnomaliasConsumoRecientes(@Min(1) @Max(30) Integer dias) {
         ConsumoAnomaliaResponse response = consumoMlService.obtenerAnomalias(dias, 4, false);
 
         if (response == null || response.resultados() == null || response.resultados().isEmpty()) {
@@ -38,7 +47,7 @@ public class ConsumoTools {
                 .toList();
 
         if (anomalias.isEmpty()) {
-            return "No se detectaron consumos anomalos en " + dias + " dia(s).";
+            return "No se detectaron consumos anomalos en " + dias + TEXTO_DIAS;
         }
 
         StringBuilder respuesta = new StringBuilder();
@@ -46,7 +55,7 @@ public class ConsumoTools {
                 .append(valor(response.totalAnomalias()))
                 .append(" anomalia(s) de consumo en ")
                 .append(dias)
-                .append(" dia(s).")
+                .append(TEXTO_DIAS)
                 .append(System.lineSeparator())
                 .append(System.lineSeparator());
 
@@ -90,18 +99,18 @@ public class ConsumoTools {
                 .append(valor(primeraAnomalia.itemCodigo()))
                 .append(".");
 
-        return respuesta.toString();
+        return ToolResponseLimiter.limit(respuesta.toString());
     }
 
     @Tool(description = """
             Revisa como fue cambiando el consumo de un item en una cuadrilla con el paso de los dias.
             Usala cuando el usuario quiera entender la evolucion del consumo en el tiempo.
             """)
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated() and !hasRole('JEFE_CUADRILLA')")
     public String obtenerEvolucionConsumoPorCuadrillaEItem(
-            String codigoCuadrilla,
-            String codigoItem,
-            Integer dias
+            @NotBlank String codigoCuadrilla,
+            @NotBlank String codigoItem,
+            @Min(7) @Max(120) Integer dias
     ) {
         ConsumoEvolucionResponse response = consumoMlService.obtenerEvolucion(
                 codigoCuadrilla,
@@ -127,7 +136,7 @@ public class ConsumoTools {
                 .append(codigoItem)
                 .append(" en ")
                 .append(dias)
-                .append(" dia(s).")
+                .append(TEXTO_DIAS)
                 .append(System.lineSeparator())
                 .append("Consumo total: ")
                 .append(valor(response.resumen() != null ? response.resumen().consumoTotal() : null))
@@ -141,8 +150,8 @@ public class ConsumoTools {
                     .append(System.lineSeparator())
                     .append("Si quieres, tambien puedo revisar el ultimo movimiento del item ")
                     .append(codigoItem)
-                    .append(" o mostrarte su historial.");
-            return respuesta.toString();
+                    .append(TEXTO_SIGUIENTE_HISTORIAL);
+            return ToolResponseLimiter.limit(respuesta.toString());
         }
 
         respuesta.append("Se detectaron ")
@@ -170,20 +179,20 @@ public class ConsumoTools {
 
         respuesta.append("Si quieres continuar, puedo revisar el ultimo movimiento del item ")
                 .append(codigoItem)
-                .append(" o mostrarte su historial.");
+                .append(TEXTO_SIGUIENTE_HISTORIAL);
 
-        return respuesta.toString().trim();
+        return ToolResponseLimiter.limit(respuesta.toString().trim());
     }
 
     @Tool(description = """
             Estima cuanto podria consumirse de un item si el patron actual se mantiene.
             Usala cuando el usuario quiera una idea simple de lo que podria pasar despues.
             """)
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated() and !hasRole('JEFE_CUADRILLA')")
     public String obtenerProyeccionConsumo(
-            String codigoItem,
-            Integer diasHist,
-            Integer diasFuturo
+            @NotBlank String codigoItem,
+            @Min(15) @Max(180) Integer diasHist,
+            @Min(1) @Max(60) Integer diasFuturo
     ) {
         ConsumoProyeccionResponse response = consumoMlService.obtenerProyeccion(
                 codigoItem,
@@ -215,14 +224,16 @@ public class ConsumoTools {
                 .append(System.lineSeparator())
                 .append("Tomando como referencia los ultimos ")
                 .append(diasHist)
-                .append(" dia(s), se estima un consumo promedio de ")
+                .append(TEXTO_DIAS)
+                .append(" se estima un consumo promedio de ")
                 .append(valor(consumoPromedioDiario))
                 .append(" unidad(es) por dia.")
                 .append(".")
                 .append(System.lineSeparator())
                 .append("Si el patron se mantiene, en los proximos ")
                 .append(diasFuturo)
-                .append(" dia(s) podrian consumirse aproximadamente ")
+                .append(TEXTO_DIAS)
+                .append(" podrian consumirse aproximadamente ")
                 .append(valor(consumoEstimadoPeriodo))
                 .append(" unidad(es).")
                 .append(System.lineSeparator())
@@ -255,7 +266,7 @@ public class ConsumoTools {
 
         respuesta.append("Si quieres, tambien puedo revisar el ultimo movimiento del item ")
                 .append(codigoItem)
-                .append(" o mostrarte su historial.");
+                .append(TEXTO_SIGUIENTE_HISTORIAL);
 
         if (response.explicacionGeneral() != null && !response.explicacionGeneral().isBlank()) {
             respuesta.append(System.lineSeparator())
@@ -264,7 +275,7 @@ public class ConsumoTools {
                     .append(response.explicacionGeneral());
         }
 
-        return respuesta.toString().trim();
+        return ToolResponseLimiter.limit(respuesta.toString().trim());
     }
 
     private String valor(Object valor) {

@@ -81,7 +81,7 @@ public class ConteoFisicoService {
         ConteoFisico conteo = new ConteoFisico();
         conteo.setTipoInventario(request.tipoInventario());
         conteo.setUsuario(usuario);
-        conteo.setFechaConteo(LocalDateTime.now());
+        conteo.setFechaConteo(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         conteo.setObservaciones(request.observaciones());
 
         if (request.tipoInventario() == TipoInventarioConteo.SEDE) {

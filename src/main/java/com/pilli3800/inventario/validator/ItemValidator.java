@@ -6,8 +6,6 @@ import com.pilli3800.inventario.repository.ItemRepository;
 import com.pilli3800.inventario.util.TextNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 

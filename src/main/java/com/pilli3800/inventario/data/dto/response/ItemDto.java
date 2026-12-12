@@ -3,8 +3,6 @@ package com.pilli3800.inventario.data.dto.response;
 import com.pilli3800.inventario.data.models.enums.TipoItem;
 import com.pilli3800.inventario.data.models.item.Item;
 
-import java.math.BigDecimal;
-
 public record ItemDto(
         Long id,
         TipoItem tipo,

@@ -11,13 +11,13 @@ public class RegistroAuditoriaListener {
 
     @PrePersist
     public void prePersist(RegistroAuditoria e){
-        e.setFcCreacion(LocalDateTime.now());
+        e.setFcCreacion(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         e.setUsuCreacion(currentUser());
     }
 
     @PreUpdate
     public void preUpdate(RegistroAuditoria e){
-        e.setFcActualizacion(LocalDateTime.now());
+        e.setFcActualizacion(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         e.setUsuActualizacion(currentUser());
     }
 

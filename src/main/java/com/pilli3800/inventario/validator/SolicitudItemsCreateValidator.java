@@ -22,6 +22,19 @@ public class SolicitudItemsCreateValidator {
     public void validate(SolicitudItemsCreateRequest request) {
         List<String> errors = new ArrayList<>();
 
+        validarCabecera(request, errors);
+        validarDetalles(request, errors);
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (!esAutenticado(auth)) {
+            errors.add("Usuario no autenticado");
+        }
+
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+    }
+
+    private void validarCabecera(SolicitudItemsCreateRequest request, List<String> errors) {
         if (request.codigoCuadrilla() == null || request.codigoCuadrilla().isBlank()) {
             errors.add("El codigo de cuadrilla es obligatorio");
         }
@@ -32,49 +45,55 @@ public class SolicitudItemsCreateValidator {
 
         if (request.detalles() == null || request.detalles().isEmpty()) {
             errors.add("La solicitud debe tener al menos un item");
-        } else {
-            Set<String> codigos = new HashSet<>();
-            for (SolicitudItemsDetalleRequest itemRequest : request.detalles()) {
-                if (itemRequest == null) {
-                    errors.add("Los items de la solicitud no son validos");
-                    continue;
-                }
+        }
+    }
 
-                if (itemRequest.codigoItem() == null || itemRequest.codigoItem().isBlank()) {
-                    errors.add("El codigo de item es obligatorio");
-                    continue;
-                }
-
-                String codigoBusqueda = TextNormalizer.normalizeCode(itemRequest.codigoItem());
-                if (!codigos.add(codigoBusqueda)) {
-                    errors.add("No se permiten items duplicados en la solicitud");
-                    continue;
-                }
-
-                if (itemRequest.cantidad() == null || itemRequest.cantidad() <= 0) {
-                    errors.add("La cantidad debe ser mayor a 0 para el item: " + codigoBusqueda);
-                    continue;
-                }
-
-                Item item = itemRepository
-                        .findByCodigoItem(codigoBusqueda)
-                        .orElse(null);
-
-                if (item == null) {
-                    errors.add("El item no existe: " + codigoBusqueda);
-                } else if (!item.isEnabled()) {
-                    errors.add("El item esta desactivado: " + codigoBusqueda);
-                }
-            }
+    private void validarDetalles(SolicitudItemsCreateRequest request, List<String> errors) {
+        if (request.detalles() == null || request.detalles().isEmpty()) {
+            return;
         }
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            errors.add("Usuario no autenticado");
+        Set<String> codigos = new HashSet<>();
+        for (SolicitudItemsDetalleRequest itemRequest : request.detalles()) {
+            validarDetalle(itemRequest, codigos, errors);
+        }
+    }
+
+    private void validarDetalle(
+            SolicitudItemsDetalleRequest itemRequest,
+            Set<String> codigos,
+            List<String> errors
+    ) {
+        if (itemRequest == null) {
+            errors.add("Los items de la solicitud no son validos");
+            return;
         }
 
-        if (!errors.isEmpty()) {
-            throw new ValidationException(errors);
+        if (itemRequest.codigoItem() == null || itemRequest.codigoItem().isBlank()) {
+            errors.add("El codigo de item es obligatorio");
+            return;
         }
+
+        String codigoBusqueda = TextNormalizer.normalizeCode(itemRequest.codigoItem());
+        if (!codigos.add(codigoBusqueda)) {
+            errors.add("No se permiten items duplicados en la solicitud");
+            return;
+        }
+
+        if (itemRequest.cantidad() == null || itemRequest.cantidad() <= 0) {
+            errors.add("La cantidad debe ser mayor a 0 para el item: " + codigoBusqueda);
+            return;
+        }
+
+        Item item = itemRepository.findByCodigoItem(codigoBusqueda).orElse(null);
+        if (item == null) {
+            errors.add("El item no existe: " + codigoBusqueda);
+        } else if (!item.isEnabled()) {
+            errors.add("El item esta desactivado: " + codigoBusqueda);
+        }
+    }
+
+    private boolean esAutenticado(Authentication auth) {
+        return auth != null && auth.isAuthenticated();
     }
 }

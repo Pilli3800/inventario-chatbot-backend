@@ -399,7 +399,7 @@ public class MovimientoInventarioService {
         movimiento.setProveedor(proveedor);
         movimiento.setFacturaCompra(facturaCompra);
         movimiento.setNumeroFactura(numeroFactura);
-        movimiento.setFechaMovimiento(LocalDateTime.now());
+        movimiento.setFechaMovimiento(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         movimiento.setObservaciones(observaciones);
         movimiento.setCuadrilla(cuadrilla);
 

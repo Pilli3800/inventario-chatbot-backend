@@ -14,7 +14,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -33,6 +32,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ItemController {
 
+    private static final String BASE_PATH = "/api/logistica/items";
+
     private final ItemService itemService;
 
     @GetMapping("/{codigoItem}")
@@ -40,7 +41,7 @@ public class ItemController {
     public SingleResponse<ItemDto> getItem(@PathVariable String codigoItem) {
         return new SingleResponse<>(
                 200,
-                "/api/logistica/item/{codigoItem}",
+                BASE_PATH + "/" + codigoItem,
                 itemService.getItem(codigoItem)
         );
     }
@@ -52,7 +53,7 @@ public class ItemController {
     ) {
         return new SingleResponse<>(
                 200,
-                "/api/logistica/items/" + codigoItem + "/historial",
+                BASE_PATH + "/" + codigoItem + "/historial",
                 itemService.getHistorialItem(codigoItem)
         );
     }
@@ -86,7 +87,7 @@ public class ItemController {
     ) {
         return new SingleResponse<>(
                 201,
-                "/api/logistica/item",
+                BASE_PATH,
                 itemService.createItem(request)
         );
     }
@@ -99,7 +100,7 @@ public class ItemController {
     ) {
         return new SingleResponse<>(
                 200,
-                "/api/logistica/item/{codigoItem}",
+                BASE_PATH + "/" + codigoItem,
                 itemService.updateItem(codigoItem, request)
         );
     }
@@ -112,7 +113,7 @@ public class ItemController {
     ) throws IOException {
         return new SingleResponse<>(
                 200,
-                "/api/logistica/items/" + codigoItem + "/imagen",
+                BASE_PATH + "/" + codigoItem + "/imagen",
                 itemService.updateImagenItem(codigoItem, file)
         );
     }
@@ -124,7 +125,7 @@ public class ItemController {
     ) throws IOException {
         return new SingleResponse<>(
                 200,
-                "/api/logistica/items/" + codigoItem + "/imagen",
+                BASE_PATH + "/" + codigoItem + "/imagen",
                 itemService.deleteImagenItem(codigoItem)
         );
     }
@@ -135,7 +136,7 @@ public class ItemController {
         itemService.disableItem(codigoItem);
         return new SingleResponse<>(
                 200,
-                "/api/logistica/items/" + codigoItem + "/desactivar",
+                BASE_PATH + "/" + codigoItem + "/desactivar",
                 "Item desactivado"
         );
     }
@@ -146,7 +147,7 @@ public class ItemController {
         itemService.enableItem(codigoItem);
         return new SingleResponse<>(
                 200,
-                "/api/logistica/items/" + codigoItem + "/activar",
+                BASE_PATH + "/" + codigoItem + "/activar",
                 "Item activado"
         );
     }
@@ -165,7 +166,7 @@ public class ItemController {
 
         byte[] excel = itemService.exportItemsToExcel(request);
 
-        String fecha = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        String fecha = LocalDate.now(java.time.ZoneId.of("America/Lima")).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         String filename = "items_" + fecha + ".xlsx";
 
         return ResponseEntity.ok()

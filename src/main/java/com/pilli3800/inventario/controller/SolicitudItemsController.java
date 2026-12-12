@@ -27,6 +27,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SolicitudItemsController {
 
+    private static final String BASE_PATH = "/api/solicitud-items";
+
     private final SolicitudItemsService solicitudItemsService;
 
     @GetMapping
@@ -70,7 +72,7 @@ public class SolicitudItemsController {
     ) {
         return new SingleResponse<>(
                 200,
-                "/api/solicitud-items/dashboard",
+                BASE_PATH + "/dashboard",
                 solicitudItemsService.getDashboard(
                         fechaDesde,
                         fechaHasta,
@@ -89,7 +91,7 @@ public class SolicitudItemsController {
     ) {
         return new SingleResponse<>(
                 200,
-                "/api/solicitud-items/" + id,
+                BASE_PATH + "/" + id,
                 solicitudItemsService.getSolicitud(id)
         );
     }
@@ -102,7 +104,7 @@ public class SolicitudItemsController {
     ) {
         return new SingleResponse<>(
                 201,
-                "/api/solicitud-items",
+                BASE_PATH,
                 solicitudItemsService.crearSolicitud(request)
         );
     }
@@ -117,7 +119,7 @@ public class SolicitudItemsController {
         solicitudItemsService.aprobarSolicitud(id, request);
         return new SingleResponse<>(
                 200,
-                "/api/solicitud-items/" + id + "/aprobar",
+                BASE_PATH + "/" + id + "/aprobar",
                 "Solicitud aprobada"
         );
     }
@@ -132,7 +134,7 @@ public class SolicitudItemsController {
         solicitudItemsService.rechazarSolicitud(id, request);
         return new SingleResponse<>(
                 200,
-                "/api/solicitud-items/" + id + "/rechazar",
+                BASE_PATH + "/" + id + "/rechazar",
                 "Solicitud rechazada"
         );
     }
@@ -147,7 +149,7 @@ public class SolicitudItemsController {
         solicitudItemsService.entregarSolicitud(id, request);
         return new SingleResponse<>(
                 200,
-                "/api/solicitud-items/" + id + "/entregar",
+                BASE_PATH + "/" + id + "/entregar",
                 "Solicitud entregada"
         );
     }
@@ -161,7 +163,7 @@ public class SolicitudItemsController {
     ) {
         return new SingleResponse<>(
                 200,
-                "/api/solicitud-items/" + id + "/devolver",
+                BASE_PATH + "/" + id + "/devolver",
                 solicitudItemsService.devolverSolicitud(id, request)
         );
     }
@@ -175,7 +177,7 @@ public class SolicitudItemsController {
     ) {
         return new SingleResponse<>(
                 200,
-                "/api/solicitud-items/" + id + "/cerrar-sin-devolucion",
+                BASE_PATH + "/" + id + "/cerrar-sin-devolucion",
                 solicitudItemsService.cerrarSinDevolucion(id, request)
         );
     }

@@ -20,10 +20,13 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
 public class ProveedorService {
+
+    private static final String PROVEEDOR_NO_ENCONTRADO = "Proveedor no encontrado";
 
     private static final String CODIGO_PREFIX = "PROV";
     private static final int CODIGO_LENGTH = 4;
@@ -35,7 +38,7 @@ public class ProveedorService {
     public ProveedorDto getProveedor(String codigo) {
         return proveedorRepository.findByCodigo(codigo)
                 .map(ProveedorDto::from)
-                .orElseThrow(() -> new RuntimeException("Proveedor no encontrado"));
+                .orElseThrow(() -> new NoSuchElementException(PROVEEDOR_NO_ENCONTRADO));
     }
 
     public Page<ProveedorDto> getProveedores(ProveedorSearchRequest request, Pageable pageable) {
@@ -63,7 +66,7 @@ public class ProveedorService {
     public ProveedorDto updateProveedor(String codigo, ProveedorUpdateRequest request) {
 
         Proveedor proveedor = proveedorRepository.findByCodigo(codigo)
-                .orElseThrow(() -> new RuntimeException("Proveedor no encontrado"));
+                .orElseThrow(() -> new NoSuchElementException(PROVEEDOR_NO_ENCONTRADO));
 
         proveedorUpdateValidator.validate(proveedor.getId(), request);
 
@@ -104,7 +107,7 @@ public class ProveedorService {
 
     private void setProveedorEnabled(String codigo, boolean enabled) {
         Proveedor proveedor = proveedorRepository.findByCodigo(codigo)
-                .orElseThrow(() -> new RuntimeException("Proveedor no encontrado"));
+                .orElseThrow(() -> new NoSuchElementException(PROVEEDOR_NO_ENCONTRADO));
 
         proveedor.setEnabled(enabled);
         proveedorRepository.save(proveedor);
@@ -128,135 +131,131 @@ public class ProveedorService {
 
         Specification<Proveedor> spec = ProveedorSpecifications.search(request);
         List<Proveedor> proveedores = proveedorRepository.findAll(spec);
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = workbook.createSheet("Proveedores");
 
-        Workbook workbook = new XSSFWorkbook();
-        Sheet sheet = workbook.createSheet("Proveedores");
+            CellStyle headerStyle = workbook.createCellStyle();
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerStyle.setFont(headerFont);
 
-        CellStyle headerStyle = workbook.createCellStyle();
-        Font headerFont = workbook.createFont();
-        headerFont.setBold(true);
-        headerStyle.setFont(headerFont);
+            String[] headers = {
+                    "ID",
+                    "Codigo",
+                    "Ruc",
+                    "Nombre",
+                    "Email",
+                    "Telefono",
+                    "Activo",
+                    "Observaciones"
+            };
 
-        String[] headers = {
-                "ID",
-                "Codigo",
-                "Ruc",
-                "Nombre",
-                "Email",
-                "Telefono",
-                "Activo",
-                "Observaciones"
-        };
+            Row header = sheet.createRow(0);
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = header.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
 
-        Row header = sheet.createRow(0);
-        for (int i = 0; i < headers.length; i++) {
-            Cell cell = header.createCell(i);
-            cell.setCellValue(headers[i]);
-            cell.setCellStyle(headerStyle);
+            int rowIdx = 1;
+            for (Proveedor proveedor : proveedores) {
+                Row row = sheet.createRow(rowIdx++);
+                row.createCell(0).setCellValue(proveedor.getId());
+                row.createCell(1).setCellValue(proveedor.getCodigo());
+                row.createCell(2).setCellValue(proveedor.getRuc());
+                row.createCell(3).setCellValue(proveedor.getNombre());
+                row.createCell(4).setCellValue(proveedor.getEmail());
+                row.createCell(5).setCellValue(proveedor.getTelefono());
+                row.createCell(6).setCellValue(proveedor.isEnabled());
+                row.createCell(7).setCellValue(proveedor.getObservaciones());
+            }
+
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(out);
+            return out.toByteArray();
         }
-
-        int rowIdx = 1;
-        for (Proveedor proveedor : proveedores) {
-            Row row = sheet.createRow(rowIdx++);
-            row.createCell(0).setCellValue(proveedor.getId());
-            row.createCell(1).setCellValue(proveedor.getCodigo());
-            row.createCell(2).setCellValue(proveedor.getRuc());
-            row.createCell(3).setCellValue(proveedor.getNombre());
-            row.createCell(4).setCellValue(proveedor.getEmail());
-            row.createCell(5).setCellValue(proveedor.getTelefono());
-            row.createCell(6).setCellValue(proveedor.isEnabled());
-            row.createCell(7).setCellValue(proveedor.getObservaciones());
-        }
-
-        for (int i = 0; i < headers.length; i++) {
-            sheet.autoSizeColumn(i);
-        }
-
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        workbook.write(out);
-        workbook.close();
-
-        return out.toByteArray();
     }
 
     public byte[] exportProveedoresToExcelAuditoria(ProveedorSearchRequest request) throws IOException {
 
         Specification<Proveedor> spec = ProveedorSpecifications.search(request);
         List<Proveedor> proveedores = proveedorRepository.findAll(spec);
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = workbook.createSheet("Proveedores Auditoria");
 
-        Workbook workbook = new XSSFWorkbook();
-        Sheet sheet = workbook.createSheet("Proveedores Auditoria");
+            CellStyle headerStyle = workbook.createCellStyle();
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerStyle.setFont(headerFont);
 
-        CellStyle headerStyle = workbook.createCellStyle();
-        Font headerFont = workbook.createFont();
-        headerFont.setBold(true);
-        headerStyle.setFont(headerFont);
+            String[] headers = {
+                    "ID",
+                    "Codigo",
+                    "Ruc",
+                    "Nombre",
+                    "Email",
+                    "Telefono",
+                    "Activo",
+                    "Observaciones",
+                    "Fecha Creacion",
+                    "Usuario Creacion",
+                    "Fecha Actualizacion",
+                    "Usuario Actualizacion"
+            };
 
-        String[] headers = {
-                "ID",
-                "Codigo",
-                "Ruc",
-                "Nombre",
-                "Email",
-                "Telefono",
-                "Activo",
-                "Observaciones",
-                "Fecha Creacion",
-                "Usuario Creacion",
-                "Fecha Actualizacion",
-                "Usuario Actualizacion"
-        };
+            Row header = sheet.createRow(0);
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = header.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
 
-        Row header = sheet.createRow(0);
-        for (int i = 0; i < headers.length; i++) {
-            Cell cell = header.createCell(i);
-            cell.setCellValue(headers[i]);
-            cell.setCellStyle(headerStyle);
+            int rowIdx = 1;
+            for (Proveedor proveedor : proveedores) {
+                Row row = sheet.createRow(rowIdx++);
+
+                row.createCell(0).setCellValue(proveedor.getId());
+                row.createCell(1).setCellValue(proveedor.getCodigo());
+                row.createCell(2).setCellValue(proveedor.getRuc());
+                row.createCell(3).setCellValue(proveedor.getNombre());
+                row.createCell(4).setCellValue(proveedor.getEmail());
+                row.createCell(5).setCellValue(proveedor.getTelefono());
+                row.createCell(6).setCellValue(proveedor.isEnabled());
+                row.createCell(7).setCellValue(proveedor.getObservaciones());
+
+                row.createCell(8).setCellValue(
+                        proveedor.getFcCreacion() != null
+                                ? proveedor.getFcCreacion().toString()
+                                : ""
+                );
+                row.createCell(9).setCellValue(
+                        proveedor.getUsuCreacion() != null
+                                ? proveedor.getUsuCreacion()
+                                : ""
+                );
+                row.createCell(10).setCellValue(
+                        proveedor.getFcActualizacion() != null
+                                ? proveedor.getFcActualizacion().toString()
+                                : ""
+                );
+                row.createCell(11).setCellValue(
+                        proveedor.getUsuActualizacion() != null
+                                ? proveedor.getUsuActualizacion()
+                                : ""
+                );
+            }
+
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(out);
+            return out.toByteArray();
         }
-
-        int rowIdx = 1;
-        for (Proveedor proveedor : proveedores) {
-            Row row = sheet.createRow(rowIdx++);
-
-            row.createCell(0).setCellValue(proveedor.getId());
-            row.createCell(1).setCellValue(proveedor.getCodigo());
-            row.createCell(2).setCellValue(proveedor.getRuc());
-            row.createCell(3).setCellValue(proveedor.getNombre());
-            row.createCell(4).setCellValue(proveedor.getEmail());
-            row.createCell(5).setCellValue(proveedor.getTelefono());
-            row.createCell(6).setCellValue(proveedor.isEnabled());
-            row.createCell(7).setCellValue(proveedor.getObservaciones());
-
-            row.createCell(8).setCellValue(
-                    proveedor.getFcCreacion() != null
-                            ? proveedor.getFcCreacion().toString()
-                            : ""
-            );
-            row.createCell(9).setCellValue(
-                    proveedor.getUsuCreacion() != null
-                            ? proveedor.getUsuCreacion()
-                            : ""
-            );
-            row.createCell(10).setCellValue(
-                    proveedor.getFcActualizacion() != null
-                            ? proveedor.getFcActualizacion().toString()
-                            : ""
-            );
-            row.createCell(11).setCellValue(
-                    proveedor.getUsuActualizacion() != null
-                            ? proveedor.getUsuActualizacion()
-                            : ""
-            );
-        }
-
-        for (int i = 0; i < headers.length; i++) {
-            sheet.autoSizeColumn(i);
-        }
-
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        workbook.write(out);
-        workbook.close();
-
-        return out.toByteArray();
     }
 }

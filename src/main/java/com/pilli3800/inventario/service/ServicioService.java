@@ -16,16 +16,22 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import java.util.NoSuchElementException;
+
 @Service
 @RequiredArgsConstructor
 public class ServicioService {
+
+    private static final String SERVICIO_NO_ENCONTRADO = "Servicio no encontrado";
 
     private final ServicioRepository servicioRepository;
     private final ServicioValidator servicioValidator;
     private final ServicioUpdateValidator servicioUpdateValidator;
 
     public ServicioDto getServicio(String codigo) {
-        return servicioRepository.findByCodigo(codigo).map(ServicioDto::from).orElseThrow(() -> new RuntimeException("Servicio no encontrado"));
+        return servicioRepository.findByCodigo(codigo)
+                .map(ServicioDto::from)
+                .orElseThrow(() -> new NoSuchElementException(SERVICIO_NO_ENCONTRADO));
     }
 
     public Page<ServicioDto> getServicios(ServicioSearchRequest request, Pageable pageable) {
@@ -59,7 +65,7 @@ public class ServicioService {
 
         Servicio servicio = servicioRepository
                 .findByCodigo(codigo)
-                .get();
+                .orElseThrow(() -> new NoSuchElementException(SERVICIO_NO_ENCONTRADO));
 
         if (request.nombreServicio() != null) {
             servicio.setNombre(request.nombreServicio());
@@ -86,7 +92,8 @@ public class ServicioService {
 
     private void setEnabled(String codigo, boolean enabled) {
 
-        Servicio servicio = servicioRepository.findByCodigo(codigo).orElseThrow(() -> new RuntimeException("Servicio no encontrado"));
+        Servicio servicio = servicioRepository.findByCodigo(codigo)
+                .orElseThrow(() -> new NoSuchElementException(SERVICIO_NO_ENCONTRADO));
 
         servicio.setEnabled(enabled);
         servicioRepository.save(servicio);

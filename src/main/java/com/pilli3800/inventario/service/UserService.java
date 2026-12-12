@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -32,7 +31,7 @@ public class UserService {
         if (authentication != null) {
             return authentication.getAuthorities().stream()
                     .map(GrantedAuthority::getAuthority) // Extraemos el nombre del rol
-                    .collect(Collectors.toList());
+                    .toList();
         }
         return Collections.emptyList(); // Si no hay autenticación, devolvemos una lista vacía
     }

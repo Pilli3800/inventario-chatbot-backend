@@ -47,7 +47,7 @@ public class AdminInventarioSedeController {
 
         byte[] excel = inventarioSedeService.exportInventarioToExcelAuditoria(request);
 
-        String fecha = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        String fecha = LocalDate.now(java.time.ZoneId.of("America/Lima")).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         String filename = "inventario_auditoria_" + fecha + ".xlsx";
 
         return ResponseEntity.ok()

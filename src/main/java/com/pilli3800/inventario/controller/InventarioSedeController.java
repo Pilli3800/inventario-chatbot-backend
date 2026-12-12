@@ -105,7 +105,7 @@ public class InventarioSedeController {
 
         byte[] excel = inventarioSedeService.exportInventarioToExcel(request);
 
-        String fecha = LocalDate.now()
+        String fecha = LocalDate.now(java.time.ZoneId.of("America/Lima"))
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         String filename = "inventario_" + sedeCodigo + "_" + fecha + ".xlsx";
 

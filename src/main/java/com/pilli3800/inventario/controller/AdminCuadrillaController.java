@@ -1,19 +1,13 @@
 package com.pilli3800.inventario.controller;
 
-import com.pilli3800.inventario.data.dto.request.InventarioSedeSearchRequest;
 import com.pilli3800.inventario.data.dto.request.cuadrilla.CuadrillaCreateRequest;
 import com.pilli3800.inventario.data.dto.request.cuadrilla.CuadrillaSearchRequest;
 import com.pilli3800.inventario.data.dto.request.cuadrilla.CuadrillaUpdateRequest;
 import com.pilli3800.inventario.data.dto.response.CuadrillaDto;
-import com.pilli3800.inventario.data.dto.response.general.PageResponse;
 import com.pilli3800.inventario.data.dto.response.general.SingleResponse;
-import com.pilli3800.inventario.data.models.enums.TipoItem;
 import com.pilli3800.inventario.service.CuadrillaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -31,6 +25,8 @@ import java.time.format.DateTimeFormatter;
 @RequiredArgsConstructor
 public class AdminCuadrillaController {
 
+    private static final String BASE_PATH = "/api/admin/cuadrillas";
+
     private final CuadrillaService cuadrillaService;
 
     @PostMapping
@@ -39,7 +35,7 @@ public class AdminCuadrillaController {
             @Valid @RequestBody CuadrillaCreateRequest request) {
         return new SingleResponse<>(
                 201,
-                "/api/logistica/cuadrillas",
+                BASE_PATH,
                 cuadrillaService.createCuadrilla(request)
         );
     }
@@ -52,7 +48,7 @@ public class AdminCuadrillaController {
     ) {
         return new SingleResponse<>(
                 200,
-                "/api/admin/cuadrillas/" + codigoCuadrilla,
+                BASE_PATH + "/" + codigoCuadrilla,
                 cuadrillaService.updateCuadrilla(codigoCuadrilla, request)
         );
     }
@@ -63,7 +59,7 @@ public class AdminCuadrillaController {
         cuadrillaService.disableItem(codigoCuadrilla);
         return new SingleResponse<>(
                 200,
-                "/api/admin/cuadrillas/" + codigoCuadrilla + "/desactivar",
+                BASE_PATH + "/" + codigoCuadrilla + "/desactivar",
                 "Cuadrilla desactivada"
         );
     }
@@ -74,7 +70,7 @@ public class AdminCuadrillaController {
         cuadrillaService.enableItem(codigoCuadrilla);
         return new SingleResponse<>(
                 200,
-                "/api/admin/cuadrillas/" + codigoCuadrilla + "/activar",
+                BASE_PATH + "/" + codigoCuadrilla + "/activar",
                 "Cuadrilla activada"
         );
     }
@@ -95,7 +91,7 @@ public class AdminCuadrillaController {
 
         byte[] excel = cuadrillaService.exportCuadrillasToExcel(request);
 
-        String fecha = LocalDate.now()
+        String fecha = LocalDate.now(java.time.ZoneId.of("America/Lima"))
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         String filename = "cuadrillas_" + fecha + ".xlsx";
 
@@ -123,7 +119,7 @@ public class AdminCuadrillaController {
 
         byte[] excel = cuadrillaService.exportCuadrillasToExcelAuditoria(request);
 
-        String fecha = LocalDate.now()
+        String fecha = LocalDate.now(java.time.ZoneId.of("America/Lima"))
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         String filename = "cuadrillas_auditoria_" + fecha + ".xlsx";
 

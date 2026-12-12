@@ -27,6 +27,8 @@ import java.time.format.DateTimeFormatter;
 @RequiredArgsConstructor
 public class ProveedorController {
 
+    private static final String BASE_PATH = "/api/logistica/proveedores";
+
     private final ProveedorService proveedorService;
 
     @GetMapping("/{codigoProveedor}")
@@ -34,7 +36,7 @@ public class ProveedorController {
     public SingleResponse<ProveedorDto> getProveedor(@PathVariable String codigoProveedor) {
         return new SingleResponse<>(
                 200,
-                "/api/logistica/proveedores/" + codigoProveedor,
+                BASE_PATH + "/" + codigoProveedor,
                 proveedorService.getProveedor(codigoProveedor)
         );
     }
@@ -64,7 +66,7 @@ public class ProveedorController {
     ) {
         return new SingleResponse<>(
                 201,
-                "/api/logistica/proveedores",
+                BASE_PATH,
                 proveedorService.createProveedor(request)
         );
     }
@@ -77,7 +79,7 @@ public class ProveedorController {
     ) {
         return new SingleResponse<>(
                 200,
-                "/api/logistica/proveedores/" + codigoProveedor,
+                BASE_PATH + "/" + codigoProveedor,
                 proveedorService.updateProveedor(codigoProveedor, request)
         );
     }
@@ -88,7 +90,7 @@ public class ProveedorController {
         proveedorService.disableProveedor(codigoProveedor);
         return new SingleResponse<>(
                 200,
-                "/api/logistica/proveedores/" + codigoProveedor + "/desactivar",
+                BASE_PATH + "/" + codigoProveedor + "/desactivar",
                 "Proveedor desactivado"
         );
     }
@@ -99,7 +101,7 @@ public class ProveedorController {
         proveedorService.enableProveedor(codigoProveedor);
         return new SingleResponse<>(
                 200,
-                "/api/logistica/proveedores/" + codigoProveedor + "/activar",
+                BASE_PATH + "/" + codigoProveedor + "/activar",
                 "Proveedor activado"
         );
     }
@@ -118,7 +120,7 @@ public class ProveedorController {
 
         byte[] excel = proveedorService.exportProveedoresToExcel(request);
 
-        String fecha = LocalDate.now()
+        String fecha = LocalDate.now(java.time.ZoneId.of("America/Lima"))
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         String filename = "proveedores_" + fecha + ".xlsx";
 
@@ -145,7 +147,7 @@ public class ProveedorController {
 
         byte[] excel = proveedorService.exportProveedoresToExcelAuditoria(request);
 
-        String fecha = LocalDate.now()
+        String fecha = LocalDate.now(java.time.ZoneId.of("America/Lima"))
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         String filename = "proveedores_auditoria_" + fecha + ".xlsx";
 

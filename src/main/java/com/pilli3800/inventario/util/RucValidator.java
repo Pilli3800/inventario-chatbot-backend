@@ -1,9 +1,9 @@
 package com.pilli3800.inventario.util;
 
-import lombok.RequiredArgsConstructor;
-
-@RequiredArgsConstructor
 public final class RucValidator {
+
+    private RucValidator() {
+    }
 
     public static boolean isValid(String ruc) {
         if (ruc == null || !ruc.matches("\\d{11}")) {

@@ -332,7 +332,7 @@ public class SolicitudItemsService {
 
         solicitud.setEstado(EstadoSolicitudItems.APROBADA);
         solicitud.setObservacionesAprobacion(request != null ? request.observaciones() : null);
-        solicitud.setFechaAprobacion(LocalDateTime.now());
+        solicitud.setFechaAprobacion(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         solicitud.setUsuarioAprobacion(usuarioAprobacion);
 
         solicitudItemsRepository.save(solicitud);
@@ -355,7 +355,7 @@ public class SolicitudItemsService {
 
         solicitud.setEstado(EstadoSolicitudItems.RECHAZADA);
         solicitud.setObservacionesAprobacion(request != null ? request.observaciones() : null);
-        solicitud.setFechaAprobacion(LocalDateTime.now());
+        solicitud.setFechaAprobacion(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         solicitud.setUsuarioRechazo(usuarioAprobacion);
 
         solicitudItemsRepository.save(solicitud);
@@ -376,7 +376,7 @@ public class SolicitudItemsService {
 
         solicitud.setEstado(EstadoSolicitudItems.ENTREGADO);
         solicitud.setObservacionesEntrega(request != null ? request.observaciones() : null);
-        solicitud.setFechaEntrega(LocalDateTime.now());
+        solicitud.setFechaEntrega(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         solicitud.setUsuarioEntrega(obtenerUsuarioAutenticado());
 
         SolicitudItems solicitudEntregada = solicitudItemsRepository.save(solicitud);
@@ -459,7 +459,7 @@ public class SolicitudItemsService {
         }
 
         solicitud.setEstado(EstadoSolicitudItems.DEVUELTA);
-        solicitud.setFechaDevolucion(LocalDateTime.now());
+        solicitud.setFechaDevolucion(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         solicitud.setUsuarioDevolucion(usuarioDevolucion);
         solicitud.setObservacionesDevolucion(request.observaciones());
 
@@ -485,7 +485,7 @@ public class SolicitudItemsService {
         User usuarioCierre = obtenerUsuarioAutenticado();
 
         solicitud.setEstado(EstadoSolicitudItems.CERRADA_SIN_DEVOLUCION);
-        solicitud.setFechaCierre(LocalDateTime.now());
+        solicitud.setFechaCierre(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         solicitud.setUsuarioCierre(usuarioCierre);
         solicitud.setObservacionesCierre(request != null ? request.observaciones() : null);
 
@@ -605,7 +605,7 @@ public class SolicitudItemsService {
         movimiento.setInventarioServicioOrigen(inventarioServicioOrigen);
         movimiento.setInventarioDestino(null);
         movimiento.setInventarioOrigen(null);
-        movimiento.setFechaMovimiento(LocalDateTime.now());
+        movimiento.setFechaMovimiento(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         movimiento.setObservaciones("Salida por aprobacion de solicitud " + solicitud.getId());
         movimiento.setCuadrilla(cuadrilla);
         movimiento.setSolicitud(solicitud);
@@ -629,7 +629,7 @@ public class SolicitudItemsService {
         movimiento.setInventarioServicioOrigen(null);
         movimiento.setInventarioDestino(null);
         movimiento.setInventarioOrigen(null);
-        movimiento.setFechaMovimiento(LocalDateTime.now());
+        movimiento.setFechaMovimiento(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         movimiento.setObservaciones(observaciones != null && !observaciones.isBlank()
                 ? observaciones
                 : "Devolucion de solicitud " + solicitud.getId() + " item " + detalle.getItem().getCodigoItem());

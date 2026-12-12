@@ -4,16 +4,25 @@ import com.pilli3800.inventario.data.dto.response.ItemHistorialMovimientoDto;
 import com.pilli3800.inventario.data.dto.response.MovimientoInventarioDto;
 import com.pilli3800.inventario.data.dto.response.general.CodigoNombreDto;
 import com.pilli3800.inventario.service.ItemService;
+import com.pilli3800.inventario.util.ToolResponseLimiter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Component
+@Validated
 public class MovimientoTools {
+
+    private static final String TEXTO_TRANSFERIDO_DESDE = "El item fue transferido desde la sede ";
+    private static final String TEXTO_TRANSFERIDO_HACIA = " hacia la sede ";
+    private static final String TEXTO_PARA_LA_CUADRILLA = " para la cuadrilla ";
 
     private final ItemService itemService;
     private final String baseUrlFrontend;
@@ -30,12 +39,12 @@ public class MovimientoTools {
             Obtiene solo el ultimo movimiento de un item por su codigo exacto.
             Usala cuando el usuario pregunte por el ultimo movimiento de un codigoItem.
             """)
-    @PreAuthorize("isAuthenticated()")
-    public String obtenerUltimoMovimientoPorCodigoItem(String codigoItem) {
+    @PreAuthorize("isAuthenticated() and !hasRole('JEFE_CUADRILLA')")
+    public String obtenerUltimoMovimientoPorCodigoItem(@NotBlank @Size(max = 50) String codigoItem) {
         MovimientoInventarioDto ultimoMovimiento = itemService.getUltimoMovimientoItem(codigoItem);
         String enlaceDetalle = construirUrlMovimiento(ultimoMovimiento.id());
 
-        return """
+        return ToolResponseLimiter.limit("""
                 El ultimo movimiento del item %s (%s) fue una %s.
                 Se movieron %d unidad(es).
                 %s
@@ -50,15 +59,15 @@ public class MovimientoTools {
                 ultimoMovimiento.usuario(),
                 ultimoMovimiento.fechaMovimiento(),
                 enlaceDetalle
-        );
+        ));
     }
 
     @Tool(description = """
             Obtiene el historial reciente de movimientos de un item por su codigo exacto.
             Usala cuando el usuario quiera ver el historial de un codigoItem.
             """)
-    @PreAuthorize("isAuthenticated()")
-    public String obtenerHistorialMovimientoPorCodigoItem(String codigoItem) {
+    @PreAuthorize("isAuthenticated() and !hasRole('JEFE_CUADRILLA')")
+    public String obtenerHistorialMovimientoPorCodigoItem(@NotBlank @Size(max = 50) String codigoItem) {
         List<ItemHistorialMovimientoDto> historial = itemService.getHistorialItem(codigoItem);
 
         if (historial.isEmpty()) {
@@ -78,14 +87,14 @@ public class MovimientoTools {
             );
         }
 
-        return "**Historial del item " + primerMovimiento.codigoItem() + "**"
+        return ToolResponseLimiter.limit("**Historial del item " + primerMovimiento.codigoItem() + "**"
                 + System.lineSeparator()
                 + System.lineSeparator()
                 + String.join(System.lineSeparator() + System.lineSeparator(), movimientosFormateados)
                 + System.lineSeparator()
                 + System.lineSeparator()
                 + "Estos son los 5 movimientos mas recientes; el historial completo contiene "
-                + historial.size() + " registro(s).";
+                + historial.size() + " registro(s).");
     }
 
     private String describirUbicacionMovimiento(MovimientoInventarioDto movimiento) {
@@ -96,17 +105,17 @@ public class MovimientoTools {
                     "El item salio de la sede " + valorOmitible(movimiento.sedeOrigen())
                             + " para la cuadrilla " + valorOmitible(movimiento.codigoCuadrilla()) + ".";
             case "TRANSFERENCIA" ->
-                    "El item fue transferido desde la sede " + valorOmitible(movimiento.sedeOrigen())
-                            + " hacia la sede " + valorOmitible(movimiento.sedeDestino()) + ".";
+                    TEXTO_TRANSFERIDO_DESDE + valorOmitible(movimiento.sedeOrigen())
+                            + TEXTO_TRANSFERIDO_HACIA + valorOmitible(movimiento.sedeDestino()) + ".";
             case "TRANSFERENCIA_SERVICIO" ->
-                    "El item fue transferido desde la sede " + valorOmitible(movimiento.sedeOrigen())
+                    TEXTO_TRANSFERIDO_DESDE + valorOmitible(movimiento.sedeOrigen())
                             + " hacia el servicio " + valorServicio(movimiento.servicio()) + ".";
             case "SALIDA_CUADRILLA" ->
                     "El item salio del servicio " + valorServicio(movimiento.servicio())
-                            + " para la cuadrilla " + valorOmitible(movimiento.codigoCuadrilla()) + ".";
+                            + TEXTO_PARA_LA_CUADRILLA + valorOmitible(movimiento.codigoCuadrilla()) + ".";
             case "RETORNO_A_SEDE" ->
                     "El item retorno desde el servicio " + valorServicio(movimiento.servicio())
-                            + " hacia la sede " + valorOmitible(movimiento.sedeDestino()) + ".";
+                            + TEXTO_TRANSFERIDO_HACIA + valorOmitible(movimiento.sedeDestino()) + ".";
             case "DEVOLUCION" ->
                     "El item fue devuelto por la cuadrilla " + valorOmitible(movimiento.codigoCuadrilla())
                             + " al servicio " + valorServicio(movimiento.servicio()) + ".";

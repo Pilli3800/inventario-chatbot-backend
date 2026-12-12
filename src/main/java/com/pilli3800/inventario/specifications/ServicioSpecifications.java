@@ -8,7 +8,10 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ServicioSpecifications {
+public final class ServicioSpecifications {
+
+    private ServicioSpecifications() {
+    }
 
     public static Specification<Servicio> search(ServicioSearchRequest request) {
 

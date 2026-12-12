@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class AdminServicioController {
 
+    private static final String BASE_PATH = "/api/admin/servicios";
+
     private final ServicioService servicioService;
 
     @PostMapping
@@ -26,7 +28,7 @@ public class AdminServicioController {
     ) {
         return new SingleResponse<>(
                 201,
-                "/api/admin/servicios",
+                BASE_PATH,
                 servicioService.createServicio(request)
         );
     }
@@ -39,7 +41,7 @@ public class AdminServicioController {
     ) {
         return new SingleResponse<>(
                 200,
-                "/api/admin/servicios/" + codigoServicio,
+                BASE_PATH + "/" + codigoServicio,
                 servicioService.updateServicio(codigoServicio, request)
         );
     }
@@ -50,7 +52,7 @@ public class AdminServicioController {
         servicioService.disableServicio(codigoServicio);
         return new SingleResponse<>(
                 200,
-                "/api/admin/servicios/" + codigoServicio + "/desactivar",
+                BASE_PATH + "/" + codigoServicio + "/desactivar",
                 "Servicio desactivado"
         );
     }
@@ -61,7 +63,7 @@ public class AdminServicioController {
         servicioService.enableServicio(codigoServicio);
         return new SingleResponse<>(
                 200,
-                "/api/admin/servicios/" + codigoServicio + "/activar",
+                BASE_PATH + "/" + codigoServicio + "/activar",
                 "Servicio activado"
         );
     }

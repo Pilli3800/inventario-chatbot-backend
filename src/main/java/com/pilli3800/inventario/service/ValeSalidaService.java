@@ -88,7 +88,7 @@ public class ValeSalidaService {
 
         ValeSalida vale = new ValeSalida();
         vale.setSolicitud(solicitud);
-        vale.setFechaGeneracion(LocalDateTime.now());
+        vale.setFechaGeneracion(LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         vale.setObservaciones(solicitud.getObservacionesEntrega());
         vale.setNumeroVale("TMP-" + UUID.randomUUID().toString().substring(0, 8));
 
@@ -147,7 +147,7 @@ public class ValeSalidaService {
         firma.setCodigoUsuarioSnapshot(usuario.getIdentUsuario());
         firma.setNombreUsuarioSnapshot(nombreCompleto(usuario));
         firma.setDniSnapshot(usuario.getDni());
-        firma.setFechaFirma(fechaFirma != null ? fechaFirma : LocalDateTime.now());
+        firma.setFechaFirma(fechaFirma != null ? fechaFirma : LocalDateTime.now(java.time.ZoneId.of("America/Lima")));
         return firma;
     }
 

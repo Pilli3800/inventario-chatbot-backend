@@ -3,8 +3,12 @@ package com.pilli3800.inventario.tool.chat;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
+import com.pilli3800.inventario.util.ToolResponseLimiter;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.constraints.Size;
 
 @Component
+@Validated
 public class SoporteUsuarioTools {
 
     @Tool(description = """
@@ -14,13 +18,13 @@ public class SoporteUsuarioTools {
             No ejecuta acciones ni registra informacion; solo explica y guia con lenguaje natural.
             Debe ayudar a entender de forma simple que pantalla esta viendo y que puede hacer ahi.
             """)
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated() and !hasRole('JEFE_CUADRILLA')")
     public String obtenerAyudaPantallaActual(
-            String ruta,
-            String titulo,
-            String modulo,
-            String elementosVisibles,
-            String accionesDisponibles
+            @Size(max = 500) String ruta,
+            @Size(max = 500) String titulo,
+            @Size(max = 500) String modulo,
+            @Size(max = 4000) String elementosVisibles,
+            @Size(max = 4000) String accionesDisponibles
     ) {
         StringBuilder ayuda = new StringBuilder();
         ayuda.append("Estas orientando al usuario en la pantalla actual del sistema.")
@@ -51,7 +55,7 @@ public class SoporteUsuarioTools {
                 .append("Termina preguntando que parte especifica necesita entender. ")
                 .append("Si mencionas acciones, usa solo acciones presentes en el contexto.");
 
-        return ayuda.toString();
+        return ToolResponseLimiter.limit(ayuda.toString());
     }
 
     private String describirPantalla(String ruta, String titulo, String modulo) {
