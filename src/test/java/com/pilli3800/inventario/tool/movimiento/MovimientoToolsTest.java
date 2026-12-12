@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.time.Month;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -46,7 +47,9 @@ class MovimientoToolsTest {
 
         String texto = tools.obtenerHistorialMovimientoPorCodigoItem("ITEM01");
 
-        assertTrue(texto.contains("Historial del item"));
+        assertTrue(texto.contains("Movimientos mas recientes del item"));
+        assertTrue(texto.contains("SE"));
+        assertFalse(texto.contains("|"));
     }
 
     private MovimientoInventarioDto movimiento() {

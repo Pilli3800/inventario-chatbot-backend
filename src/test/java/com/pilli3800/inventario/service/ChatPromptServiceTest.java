@@ -20,6 +20,7 @@ class ChatPromptServiceTest {
         );
 
         assertTrue(prompt.contains("Roles del usuario autenticado: ADMIN"));
+        assertTrue(prompt.contains("No uses tablas"));
     }
 
     @Test

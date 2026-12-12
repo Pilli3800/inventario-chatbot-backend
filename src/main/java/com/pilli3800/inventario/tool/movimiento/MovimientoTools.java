@@ -20,6 +20,7 @@ import java.util.List;
 @Validated
 public class MovimientoTools {
 
+    private static final int MAX_CHARS_MOVIMIENTO = 6000;
     private static final String TEXTO_TRANSFERIDO_DESDE = "El item fue transferido desde la sede ";
     private static final String TEXTO_TRANSFERIDO_HACIA = " hacia la sede ";
     private static final String TEXTO_PARA_LA_CUADRILLA = " para la cuadrilla ";
@@ -59,7 +60,7 @@ public class MovimientoTools {
                 ultimoMovimiento.usuario(),
                 ultimoMovimiento.fechaMovimiento(),
                 enlaceDetalle
-        ));
+        ), MAX_CHARS_MOVIMIENTO, "[Hay mas detalles disponibles en el enlace del movimiento.]");
     }
 
     @Tool(description = """
@@ -87,14 +88,21 @@ public class MovimientoTools {
             );
         }
 
-        return ToolResponseLimiter.limit("**Historial del item " + primerMovimiento.codigoItem() + "**"
+        String resumen = historial.size() > ultimosMovimientos.size()
+                ? "Se muestran los 5 movimientos mas recientes. Para consultar movimientos anteriores, revisa el kardex del item."
+                : "Se muestran todos los movimientos registrados.";
+        String titulo = ultimosMovimientos.size() == 5
+                ? "**Los 5 movimientos mas recientes del item " + primerMovimiento.codigoItem() + "**"
+                : "**Movimientos mas recientes del item " + primerMovimiento.codigoItem() + "**";
+
+        return ToolResponseLimiter.limit(titulo
                 + System.lineSeparator()
                 + System.lineSeparator()
                 + String.join(System.lineSeparator() + System.lineSeparator(), movimientosFormateados)
                 + System.lineSeparator()
                 + System.lineSeparator()
-                + "Estos son los 5 movimientos mas recientes; el historial completo contiene "
-                + historial.size() + " registro(s).");
+                + resumen, MAX_CHARS_MOVIMIENTO,
+                "... y hay mas movimientos. Consulta el detalle para continuar.");
     }
 
     private String describirUbicacionMovimiento(MovimientoInventarioDto movimiento) {
@@ -173,6 +181,10 @@ public class MovimientoTools {
                 : "sin servicio asociado";
     }
 
+    private String valorServicioCorto(CodigoNombreDto servicio) {
+        return servicio != null ? servicio.codigo() : "sin servicio";
+    }
+
     private String valorOmitible(String valor) {
         return valor == null || valor.isBlank()
                 ? "no especificada"
@@ -183,21 +195,46 @@ public class MovimientoTools {
         String enlaceDetalle = construirUrlMovimiento(movimiento.id());
 
         return """
-                %d. **%s** - %d unid
-                   Fecha: %s
-                   Usuario: %s
-                   Detalle: %s
-                   [Ver movimiento %d](%s)
+                %d. **%s**: %s → %s · %d u. · %s · %s · [Ver detalles](%s)
                 """.formatted(
                 indice,
                 movimiento.tipoMovimiento(),
+                origenMovimiento(movimiento),
+                destinoMovimiento(movimiento),
                 movimiento.cantidad(),
                 movimiento.fechaMovimiento(),
                 movimiento.usuario(),
-                describirUbicacionMovimiento(movimiento),
-                movimiento.id(),
                 enlaceDetalle
         ).trim();
+    }
+
+    private String origenMovimiento(ItemHistorialMovimientoDto movimiento) {
+        return switch (movimiento.tipoMovimiento()) {
+            case "ENTRADA", "COMPRA" -> "un proveedor o compra externa";
+            case "SALIDA", "TRANSFERENCIA", "TRANSFERENCIA_SERVICIO" ->
+                    movimiento.sedeOrigen() != null
+                            ? "la sede " + movimiento.sedeOrigen()
+                            : "el origen registrado";
+            case "SALIDA_CUADRILLA" -> "el servicio " + valorServicioCorto(movimiento.servicio());
+            case "RETORNO_A_SEDE" -> "el servicio " + valorServicioCorto(movimiento.servicio());
+            case "DEVOLUCION" -> "la cuadrilla " + valorOmitible(movimiento.codigoCuadrilla());
+            case "AJUSTE" -> "un ajuste administrativo";
+            default -> "un origen no especificado";
+        };
+    }
+
+    private String destinoMovimiento(ItemHistorialMovimientoDto movimiento) {
+        return switch (movimiento.tipoMovimiento()) {
+            case "ENTRADA", "COMPRA", "RETORNO_A_SEDE" ->
+                    "la sede " + valorOmitible(movimiento.sedeDestino());
+            case "SALIDA", "SALIDA_CUADRILLA" ->
+                    "la cuadrilla " + valorOmitible(movimiento.codigoCuadrilla());
+            case "TRANSFERENCIA" -> "la sede " + valorOmitible(movimiento.sedeDestino());
+            case "TRANSFERENCIA_SERVICIO" -> "el servicio " + valorServicioCorto(movimiento.servicio());
+            case "DEVOLUCION" -> "el servicio " + valorServicioCorto(movimiento.servicio());
+            case "AJUSTE" -> describirDestinoAjuste(movimiento.sedeDestino(), movimiento.servicio());
+            default -> "un destino no especificado";
+        };
     }
 
     private String construirUrlMovimiento(Long movimientoId) {
